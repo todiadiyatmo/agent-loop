@@ -39,16 +39,26 @@ Urutan baca, sebelum memilih unit:
 5. `git status --porcelain` dan `git log --oneline` — apa yang sudah di-commit,
    apa yang masih berubah di working tree. File berubah yang bukan milik unit
    mana pun adalah pekerjaan developer: **biarkan, jangan pernah di-stage**.
-   Catat dua daftar ini sebelum unit mulai, karena bagian 5 memakainya:
+   Untuk unit yang **baru** dimulai, dua daftar ini adalah baseline-nya dan
+   dicatat di entri `Mulai` (bagian 4, langkah 1):
    - **sudah di-stage**: `git diff --cached --name-only`;
    - **sudah berubah**: semua path di `git status --porcelain`.
+
+   Untuk unit `in-progress` yang dilanjutkan, **jangan** mengambil daftar baru:
+   perubahan yang sekarang ada sebagian adalah hasil unit itu sendiri. Pakai
+   baseline dari entri `Mulai` terakhir unit tersebut. Tidak ada entri `Mulai`
+   (unit dimulai versi lama) → kepemilikan tidak bisa dibuktikan: file yang
+   berubah diperlakukan sebagai campuran (bagian 5), kecuali file baru yang
+   jelas dibuat unit itu menurut catatannya.
 
 ## 3. Memilih unit berikutnya
 
 Berhenti di aturan pertama yang menghasilkan unit:
 
 1. Unit berstatus `in-progress` — eksekusi sebelumnya terputus. Lanjutkan dari
-   apa yang sudah ada di working tree; jangan mulai dari nol.
+   apa yang sudah ada di working tree; jangan mulai dari nol. Kepemilikan file
+   dinilai terhadap baseline di entri `Mulai` unit itu, bukan `git status`
+   saat ini.
 2. **Baris Review berstatus `todo`**, id terkecil dulu. Review didahulukan karena
    ia memperbaiki hasil task yang sudah dianggap selesai.
 3. **Task berstatus `todo` yang semua `depends`-nya `done`**, id terkecil dulu.
@@ -65,7 +75,7 @@ Mode `task-3`: lewati urutan di atas, tetapi **status task 3 tetap menentukan**:
 |---|---|
 | `done` | laporkan "sudah selesai" beserta SHA di kolom `commit`; tidak ada perubahan file, status, atau commit |
 | `blocked` | laporkan blocker dari entri `BLOCKED` terakhir di `memory.md`; tidak ada perubahan. Developer membukanya dengan mengubah status menjadi `todo` |
-| `in-progress` | lanjutkan dari yang sudah tercatat di `memory.md` dan ada di working tree; jangan mengulang pekerjaan yang sudah ada |
+| `in-progress` | lanjutkan dari yang sudah tercatat di `memory.md` dan ada di working tree, dengan baseline dari entri `Mulai`-nya; jangan mengulang pekerjaan yang sudah ada |
 | `todo` | kerjakan kalau semua `depends`-nya `done`; kalau belum, sebutkan yang kurang dan berhenti tanpa mengubah apa pun |
 
 ## 4. Siklus satu unit
@@ -82,7 +92,17 @@ Depends : 1 ✓, 2 ✓
 
 Lalu:
 
-1. **Tandai** — ubah status baris di `status.md` menjadi `in-progress`.
+1. **Tandai** — ubah status baris di `status.md` menjadi `in-progress`, lalu
+   catat baseline unit di `memory.md` **sebelum menyentuh file apa pun**:
+
+   ```markdown
+   ## [Task {N} Mulai - {YYYY-MM-DD HH:MM}]
+   - Sudah di-stage sebelum unit: {path…, atau "tidak ada"}
+   - Sudah berubah sebelum unit: {path…, atau "tidak ada"}
+   ```
+
+   Untuk baris review: `## [Review {N} Mulai - …]`. Unit `in-progress` yang
+   dilanjutkan tidak menulis entri `Mulai` baru.
 2. **Baca** — `task-{N}.md` (atau `review-{N}.md`) seluruhnya, ditambah entri
    `memory.md` yang menyangkut file atau keputusan yang sama.
 3. **Kerjakan** — ubah kode sesuai `## Tujuan` dan `## Acceptance`. Yang tidak
@@ -129,12 +149,19 @@ Lalu:
   `git commit -- {path}` hanya mengambil path yang disebut. File lain yang
   sudah di-stage developer sebelum unit ini mulai tetap di index, tidak ikut
   commit, dan tidak di-unstage.
-- **File yang sudah berubah sebelum unit mulai** (daftar dari bagian 2) dan
+- **Milik unit** = file yang **tidak** ada di daftar "sudah berubah" entri
+  `Mulai` unit ini dan memang tercantum di `## File yang disentuh` task (atau
+  dibuat unit ini dan disebut di catatannya). File seperti itu di-commit,
+  termasuk setelah unit dilanjutkan dari interupsi.
+- **File yang sudah berubah sebelum unit mulai** (ada di entri `Mulai`) dan
   juga harus disentuh unit ini: perubahannya bercampur dengan pekerjaan
   developer, dan commit path itu akan membawa keduanya. Jangan commit campuran
   dan jangan membuang perubahan developer. Tandai unit `blocked` (bagian 8)
   dengan kebutuhan: developer meng-commit pekerjaannya sendiri dulu, lalu unit
   ini dilanjutkan.
+- **File berubah yang tidak bisa diatribusikan** — tidak ada di baseline,
+  tidak tercantum di task, tidak disebut di catatan unit: bukan milik unit.
+  Jangan commit, jangan sentuh; sebutkan di laporan.
 - **Periksa sesudah commit**: `git show --name-only --format= HEAD` harus sama
   persis dengan daftar file unit. Kalau ada file lain, laporkan sebagai
   kegagalan unit — jangan `reset` atau `revert` sendiri; developer yang
