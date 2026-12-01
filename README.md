@@ -99,8 +99,10 @@ Tidak ada runner otomatis, dan memang sengaja. Loop-nya hanya ini:
 
 1. `alp-execute {id} all`
 2. `alp-review {id}`
-3. Ada baris review baru, atau masih ada task/review yang belum `done`? Kembali
-   ke 1. Semua `done` dan review tidak menemukan apa-apa lagi? Selesai.
+3. Ada baris review baru, atau masih ada unit yang bisa dikerjakan? Kembali
+   ke 1. Sisa pekerjaan tertahan task `blocked`? Putuskan blocker-nya dulu, ubah
+   statusnya menjadi `todo`, baru kembali ke 1. Semua `done` dan review tidak
+   menemukan apa-apa lagi? Selesai.
 
 `alp-execute` selalu mengerjakan baris review yang `todo` sebelum task, jadi
 langkah 1 yang sama memperbaiki temuan putaran sebelumnya. Tiap putaran

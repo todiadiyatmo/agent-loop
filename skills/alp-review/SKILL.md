@@ -157,18 +157,31 @@ Review vibrant-oak-42: 2 temuan baru
 Berikutnya: alp-execute vibrant-oak-42 all
 ```
 
-Tanpa temuan baru, tentukan dari `status.md`:
+Tanpa temuan baru, tentukan dari `status.md` dengan aturan seleksi yang sama
+seperti `alp-execute` (bagian 3 skill itu). Sebuah unit **bisa dikerjakan**
+bila ia `in-progress`, baris Review `todo`, atau task `todo` yang semua
+`depends`-nya `done`.
 
-- **Masih ada task atau baris review `todo` / `in-progress`** → belum selesai:
+- **Ada unit yang bisa dikerjakan** → belum selesai, lanjutkan:
 
   ```text
   Review vibrant-oak-42: 0 temuan baru pada task-1 (cakupan: 1/3 task done)
   Berikutnya: alp-execute vibrant-oak-42
   ```
 
-- **Yang tersisa hanya baris `blocked`** → sebutkan blocker-nya (dari entri
-  `BLOCKED` terakhir di `memory.md`) dan siapa yang harus memutuskan; bukan
-  "selesai".
+- **Masih ada baris yang belum `done`, tetapi tak satu pun bisa dikerjakan** —
+  semuanya `blocked`, atau `todo` yang menunggu (langsung atau berantai) task
+  `blocked` → jangan arahkan ke `alp-execute`. Sebutkan setiap blocker (dari
+  entri `BLOCKED` terakhir di `memory.md`), siapa yang harus memutuskan, dan
+  task `todo` yang tertahan olehnya:
+
+  ```text
+  Review vibrant-oak-42: 0 temuan baru — pekerjaan tersisa tertahan.
+    task-2 blocked: butuh kredensial SMTP staging (developer)
+    task-3 todo, menunggu task-2
+  Berikutnya: putuskan blocker task-2, ubah statusnya menjadi todo, lalu alp-execute.
+  ```
+
 - **Semua task dan baris review `done`** → baru:
 
   ```text
