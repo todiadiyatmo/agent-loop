@@ -94,7 +94,7 @@ diketahui.
 | `0` | job berakhir 0 | lulus |
 | `1` | job berakhir bukan 0 | catat kegagalan, `clean` |
 | `2` | id tidak dikenal | periksa id dari `run` / `list` |
-| `3` | penolakan: id masih hidup | `wait` id itu, jangan run kedua |
+| `3` | penolakan: id masih hidup atau sedang diluncurkan launcher lain | `wait` id itu, jangan run kedua |
 | `4` | pid hilang tanpa `.exit` | catat penyebab, `clean` |
 | `64` | salah pakai | perbaiki argumen |
 | `75` | jendela `wait` habis, job masih hidup | `wait` lagi, id sama |

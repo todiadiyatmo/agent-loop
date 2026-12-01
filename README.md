@@ -88,7 +88,7 @@ antar-eksekusi. Contoh sesi lengkap ada di
 |---|---|
 | `0` / `1` | job berakhir 0 / bukan 0 |
 | `2` | id tidak dikenal |
-| `3` | ditolak: id itu masih berjalan |
+| `3` | ditolak: id itu masih berjalan atau sedang diluncurkan |
 | `4` | pid hilang tanpa hasil (dibunuh, crash, OOM) |
 | `64` | salah pakai |
 | `75` | jendela `wait` habis, job masih hidup — `wait` lagi |

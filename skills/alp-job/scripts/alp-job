@@ -262,6 +262,49 @@ status_line() {
 
 # ---- run -------------------------------------------------------------------
 
+lock_dir() { printf '%s/%s.lock' "$LOG_DIR" "$1"; }
+
+RESERVED=""
+release_id() {
+  [ -n "$RESERVED" ] || return 0
+  rm -f "$RESERVED/pid"
+  rmdir "$RESERVED" 2>/dev/null || true
+  RESERVED=""
+}
+
+reserve_id() {
+  lk="$(lock_dir "$1")"
+  if ! mkdir "$lk" 2>/dev/null; then
+    owner=""
+    [ -f "$lk/pid" ] && read -r owner < "$lk/pid" 2>/dev/null || true
+    case "$owner" in
+      ''|*[!0-9]*)
+        # pid belum tertulis: launcher baru saja membuatnya — kecuali umur
+        # reservasinya sudah lebih dari satu menit, berarti launcher mati di
+        # antara mkdir dan menulis pid.
+        if [ -n "$(find "$lk" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then owner_alive=0; else owner_alive=1; fi ;;
+      *) if kill -0 "$owner" 2>/dev/null; then owner_alive=1; else owner_alive=0; fi ;;
+    esac
+    if [ "$owner_alive" -eq 1 ]; then
+      printf 'alp-job: %s sedang diluncurkan oleh proses lain — tunggu, jangan jalankan yang kedua:\n' "$1" >&2
+      printf '  alp-job wait %s\n' "$1" >&2
+      exit "$EXIT_REFUSED"
+    fi
+    printf 'alp-job: reservasi basi %s (launcher %s sudah mati) diambil alih\n' "$1" "$owner" >&2
+    rm -f "$lk/pid"
+    rmdir "$lk" 2>/dev/null || true
+    if ! mkdir "$lk" 2>/dev/null; then
+      printf 'alp-job: %s sedang diluncurkan oleh proses lain\n' "$1" >&2
+      exit "$EXIT_REFUSED"
+    fi
+  fi
+  RESERVED="$lk"
+  trap release_id EXIT
+  trap 'release_id; exit 130' INT
+  trap 'release_id; exit 143' TERM
+  printf '%s\n' "$$" > "$lk/pid"
+}
+
 cmd_run() {
   session=""
   task=""
@@ -297,6 +340,14 @@ cmd_run() {
 
   [ -d "$ALP_HOME" ] || mkdir -m 700 -p "$ALP_HOME"
   [ -d "$LOG_DIR" ] || mkdir -m 700 -p "$LOG_DIR"
+
+  # Reservasi id: `mkdir` atomik, jadi dari beberapa launcher serentak untuk
+  # id yang sama hanya satu yang lolos; sisanya ditolak (exit 3) tanpa
+  # menyentuh berkas pemenang. Reservasi dilepas saat launcher ini keluar —
+  # sukses maupun gagal — sesudah pid dan identitas job tercatat, sehingga
+  # run berikutnya sudah bisa melihat job itu lewat job_alive. Reservasi yang
+  # pemiliknya sudah mati (launcher dibunuh di tengah jalan) diambil alih.
+  reserve_id "$id"
 
   # Satu job per id pada satu waktu: run kedua dari unit dan perintah yang sama
   # ditolak di sini, bukan diserahkan ke disiplin pemanggil.
