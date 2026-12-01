@@ -17,7 +17,8 @@ Tentukan mode dari argumen, berhenti di aturan pertama yang cocok:
 
 | Argumen | Mode | Hasil |
 |---|---|---|
-| `{session-id} add {deskripsi}` dan `./tmp/{session-id}/manifest.md` ada | **Tambah task** | `task-{N+1}.md` + baris baru di `status.md` |
+| kata pertama berbentuk session-id (`adjektif-kata-NN`) dan kata kedua `add`, **dan** `./tmp/{session-id}/manifest.md` ada | **Tambah task** | `task-{N+1}.md` + baris baru di `status.md` |
+| bentuk yang sama, tetapi `manifest.md` **tidak** ada | — | sebutkan sesi yang ada di `./tmp/`, berhenti; tidak menulis apa pun |
 | path file `.md` yang ada di disk | **Buat sesi** | `./tmp/{session-id}/` lengkap |
 | teks lain (ide, keluhan, permintaan fitur) | **Tulis PRD** | `docs/prd/prd-NN-{slug}.md`, lalu berhenti |
 | kosong | — | tampilkan contoh pemanggilan di bawah, berhenti |
@@ -29,6 +30,10 @@ alp-plan tambahkan export CSV di halaman laporan
 alp-plan docs/prd/prd-03-export-csv.md
 alp-plan vibrant-oak-42 add validasi kolom tanggal sebelum export
 ```
+
+Bentuk `{session-id} add …` dikenali dari bentuknya sebelum aturan teks bebas:
+id yang salah ketik (`vibrant-oak-24 add …`) harus berakhir dengan daftar sesi
+yang ada, bukan wawancara PRD baru.
 
 Teks bebas **tidak pernah** langsung menjadi sesi. Sesi selalu lahir dari PRD
 yang sudah disetujui developer, karena PRD-lah yang nanti dibaca ulang oleh
