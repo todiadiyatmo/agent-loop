@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 330" width="860" height="330" font-family="sans-serif" font-size="14">
+  <rect width="860" height="330" fill="#ffffff"/>
+  <text x="430" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">alp-job: proses lepas, ditunggu di foreground</text>
+
+  <g stroke="#334155" stroke-width="2">
+    <rect x="20" y="80" width="130" height="56" rx="10" fill="#f1f5f9"/>
+    <rect x="200" y="80" width="130" height="56" rx="10" fill="#e0f2fe"/>
+    <path d="M460 63 L535 108 L460 153 L385 108 Z" fill="#fef9c3"/>
+    <rect x="600" y="60" width="240" height="44" rx="8" fill="#dcfce7"/>
+    <rect x="600" y="122" width="240" height="44" rx="8" fill="#fee2e2"/>
+    <rect x="600" y="214" width="240" height="44" rx="8" fill="#f1f5f9"/>
+  </g>
+
+  <g text-anchor="middle" fill="#0f172a">
+    <text x="85" y="106" font-family="monospace" font-weight="bold">run</text>
+    <text x="85" y="124" font-size="11" fill="#475569">kembali seketika</text>
+    <text x="265" y="106" font-family="monospace" font-weight="bold">wait {id}</text>
+    <text x="265" y="124" font-size="11" fill="#475569">jendela 300 detik</text>
+    <text x="460" y="104">exit</text>
+    <text x="460" y="122">berapa?</text>
+    <text x="720" y="80" font-weight="bold">0 — lulus</text>
+    <text x="720" y="96" font-size="11" fill="#475569">berkas job terhapus sendiri</text>
+    <text x="720" y="142" font-weight="bold">1 gagal · 4 pid hilang</text>
+    <text x="720" y="158" font-size="11" fill="#475569">catat nama test yang gagal</text>
+    <text x="720" y="241" font-family="monospace" font-weight="bold">clean {id}</text>
+  </g>
+
+  <g stroke="#334155" stroke-width="2" fill="none">
+    <line x1="150" y1="108" x2="196" y2="108"/>
+    <line x1="330" y1="108" x2="381" y2="108"/>
+    <path d="M520 99 L560 82 L596 82"/>
+    <path d="M520 117 L560 144 L596 144"/>
+    <line x1="720" y1="166" x2="720" y2="210"/>
+  </g>
+  <path d="M460 153 L460 200 L265 200 L265 140" stroke="#2563eb" stroke-width="3" fill="none"/>
+  <text x="474" y="182" font-size="13" fill="#2563eb" font-weight="bold">75</text>
+  <text x="362" y="222" text-anchor="middle" font-size="12" fill="#2563eb">jendela habis, job masih hidup → wait lagi, id sama</text>
+
+  <text x="430" y="292" text-anchor="middle" font-size="13" fill="#475569">Tidak pernah timeout N, tidak pernah run kedua untuk workload yang sama.</text>
+  <text x="430" y="312" text-anchor="middle" font-size="13" fill="#475569">Run kedua dengan id yang masih hidup ditolak: exit 3.</text>
+  <g>
+    <path d="M196.0 108.0L187.0 112.5L187.0 103.5Z" fill="#334155"/>
+    <path d="M381.0 108.0L372.0 112.5L372.0 103.5Z" fill="#334155"/>
+    <path d="M596.0 82.0L587.0 86.5L587.0 77.5Z" fill="#334155"/>
+    <path d="M596.0 144.0L587.0 148.5L587.0 139.5Z" fill="#334155"/>
+    <path d="M720.0 210.0L715.5 201.0L724.5 201.0Z" fill="#334155"/>
+    <path d="M265.0 140.0L269.5 149.0L260.5 149.0Z" fill="#2563eb"/>
+  </g>
+</svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 410" width="860" height="410" font-family="sans-serif" font-size="14">
+  <rect width="860" height="410" fill="#ffffff"/>
+  <text x="430" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">Dua cara eksekusi</text>
+  <line x1="430" y1="50" x2="430" y2="395" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 6"/>
+
+  <!-- kiri: all -->
+  <text x="215" y="62" text-anchor="middle" font-family="monospace" font-weight="bold" fill="#0f172a">alp-execute {id} all</text>
+  <text x="215" y="82" text-anchor="middle" font-size="12" fill="#475569">semua task berurutan, lalu review sekali</text>
+  <g stroke="#334155" stroke-width="2">
+    <rect x="140" y="100" width="150" height="40" rx="8" fill="#e0f2fe"/>
+    <rect x="140" y="170" width="150" height="40" rx="8" fill="#e0f2fe"/>
+    <rect x="140" y="240" width="150" height="40" rx="8" fill="#e0f2fe"/>
+    <rect x="140" y="330" width="150" height="40" rx="8" fill="#f1f5f9"/>
+  </g>
+  <g text-anchor="middle" fill="#0f172a">
+    <text x="215" y="125">task-1</text>
+    <text x="215" y="195">task-2</text>
+    <text x="215" y="265">task-3</text>
+    <text x="215" y="355" font-family="monospace">alp-review</text>
+  </g>
+  <g stroke="#334155" stroke-width="2">
+    <line x1="215" y1="140" x2="215" y2="166"/>
+    <line x1="215" y1="210" x2="215" y2="236"/>
+    <line x1="215" y1="280" x2="215" y2="326"/>
+  </g>
+
+  <!-- kanan: satu per satu -->
+  <text x="645" y="62" text-anchor="middle" font-weight="bold" fill="#0f172a">satu per satu</text>
+  <text x="645" y="82" text-anchor="middle" font-size="12" fill="#475569">alp-execute {id}, lalu review setelah tiap task</text>
+  <g stroke="#334155" stroke-width="2">
+    <rect x="490" y="100" width="110" height="40" rx="8" fill="#e0f2fe"/>
+    <rect x="690" y="100" width="110" height="40" rx="8" fill="#f1f5f9"/>
+    <rect x="490" y="200" width="110" height="40" rx="8" fill="#e0f2fe"/>
+    <rect x="690" y="200" width="110" height="40" rx="8" fill="#f1f5f9"/>
+    <rect x="490" y="300" width="110" height="40" rx="8" fill="#e0f2fe"/>
+    <rect x="690" y="300" width="110" height="40" rx="8" fill="#f1f5f9"/>
+  </g>
+  <g text-anchor="middle" fill="#0f172a">
+    <text x="545" y="125">task-1</text>
+    <text x="745" y="125">review</text>
+    <text x="545" y="225">task-2</text>
+    <text x="745" y="225">review</text>
+    <text x="545" y="325">task-3</text>
+    <text x="745" y="325">review</text>
+  </g>
+  <g stroke="#334155" stroke-width="2" fill="none">
+    <line x1="600" y1="120" x2="686" y2="120"/>
+    <line x1="600" y1="220" x2="686" y2="220"/>
+    <line x1="600" y1="320" x2="686" y2="320"/>
+    <path d="M745 140 L745 170 L545 170 L545 196"/>
+    <path d="M745 240 L745 270 L545 270 L545 296"/>
+  </g>
+  <text x="645" y="375" text-anchor="middle" font-size="12" fill="#475569">lebih lambat, tetapi temuan ketahuan sebelum</text>
+  <text x="645" y="392" text-anchor="middle" font-size="12" fill="#475569">task berikutnya dibangun di atasnya</text>
+  <g>
+    <path d="M215.0 166.0L210.5 157.0L219.5 157.0Z" fill="#334155"/>
+    <path d="M215.0 236.0L210.5 227.0L219.5 227.0Z" fill="#334155"/>
+    <path d="M215.0 326.0L210.5 317.0L219.5 317.0Z" fill="#334155"/>
+    <path d="M686.0 120.0L677.0 124.5L677.0 115.5Z" fill="#334155"/>
+    <path d="M686.0 220.0L677.0 224.5L677.0 215.5Z" fill="#334155"/>
+    <path d="M686.0 320.0L677.0 324.5L677.0 315.5Z" fill="#334155"/>
+    <path d="M545.0 196.0L540.5 187.0L549.5 187.0Z" fill="#334155"/>
+    <path d="M545.0 296.0L540.5 287.0L549.5 287.0Z" fill="#334155"/>
+  </g>
+</svg>
