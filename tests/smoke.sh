@@ -47,6 +47,25 @@ bad() { fail=$((fail + 1)); printf '  GAGAL %s\n' "$1"; }
 check() { local msg="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$msg"; else bad "$msg"; fi; }
 section() { printf '\n== %s\n' "$1"; }
 
+# Assertion yang butuh lebih dari satu perintah ditulis sebagai fungsi: path
+# masuk sebagai argumen ("$1"), tidak pernah disisipkan ke teks `bash -c`,
+# jadi spasi, apostrof, atau karakter shell lain di nama folder tetap data.
+no_marker()      { ! grep -rq 'alp:harness-' "$1"; }
+frontmatter_ok() { [ "$(head -n 1 "$1")" = "---" ]; }
+count_files()    { local n=0 p; for p in "$1"/$2; do [ -e "$p" ] && n=$((n + 1)); done; [ "$n" -eq "$3" ]; }
+none_match()     { count_files "$1" "$2" 0; }
+dsh_order_ok() {
+  local h t
+  h="$(grep -n 'Harness: DeepSeek Harness (DSH)' "$1" | head -n 1 | cut -d: -f1)"
+  t="$(grep -n '^# ' "$1" | head -n 1 | cut -d: -f1)"
+  [ -n "$h" ] && [ -n "$t" ] && [ "$h" -lt "$t" ] && tail -n 3 "$1" | grep -q 'ya/tidak\|polos'
+}
+same_as_canonical() {
+  diff <(grep -v 'alp:harness-' "$1" | cat -s | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}') \
+       <(cat -s "$2") >/dev/null
+}
+skills_max_lines() { local f; for f in "$1"/skills/*/SKILL.md; do [ "$(wc -l < "$f")" -le "$2" ] || return 1; done; }
+
 cleanup() {
   if [ "$fail" -eq 0 ]; then rm -rf "$SB"; else echo "sandbox disisakan: $SB"; fi
 }
@@ -87,10 +106,10 @@ for h in claude codex opencode dsh agy; do
   for s in "${SKILLS[@]}"; do
     check "$h/$s/SKILL.md ada" test -s "$d/$s/SKILL.md"
   done
-  check "$h: tidak ada 'alp:harness-'" bash -c "! grep -rq 'alp:harness-' '$d'"
-  check "$h: frontmatter utuh" bash -c "head -1 '$d/alp-plan/SKILL.md' | grep -qx -- '---'"
+  check "$h: tidak ada 'alp:harness-'" no_marker "$d"
+  check "$h: frontmatter utuh" frontmatter_ok "$d/alp-plan/SKILL.md"
 done
-check "opencode: 4 command alp-*.md" bash -c "[ \$(ls '$SB/.config/opencode/command'/alp-*.md | wc -l) -eq 4 ]"
+check "opencode: 4 command alp-*.md" count_files "$SB/.config/opencode/command" 'alp-*.md' 4
 check "skill lain tidak tersentuh" grep -q "jangan dihapus" "$SB/.claude/skills/skill-lain/SKILL.md"
 
 section "isi overlay tersisip"
@@ -103,14 +122,10 @@ for s in "${SKILLS[@]}"; do
   f="$(skills_dir dsh)/$s/SKILL.md"
   check "dsh $s: header DSH" grep -q "Harness: DeepSeek Harness (DSH)" "$f"
   check "dsh $s: footer DSH" grep -q "Harness: DSH — aturan yang menang" "$f"
-  check "dsh $s: header sebelum H1, footer di akhir" bash -c "
-    h=\$(grep -n 'Harness: DeepSeek Harness (DSH)' '$f' | head -1 | cut -d: -f1)
-    t=\$(grep -n '^# ' '$f' | head -1 | cut -d: -f1)
-    [ \"\$h\" -lt \"\$t\" ] && tail -n 3 '$f' | grep -q 'ya/tidak\|polos'"
+  check "dsh $s: header sebelum H1, footer di akhir" dsh_order_ok "$f"
 done
-check "claude alp-plan tanpa overlay = kanonik tanpa marker" bash -c "
-  diff <(grep -v 'alp:harness-' '$ROOT/skills/alp-plan/SKILL.md' | cat -s | sed -e :a -e '/^\n*\$/{\$d;N;ba' -e '}') \
-       <(cat -s '$(skills_dir claude)/alp-plan/SKILL.md')"
+check "claude alp-plan tanpa overlay = kanonik tanpa marker" \
+  same_as_canonical "$ROOT/skills/alp-plan/SKILL.md" "$(skills_dir claude)/alp-plan/SKILL.md"
 
 # ---------------------------------------------------------------------------
 section "CLI alp-job terpasang — kontrak exit code"
@@ -157,9 +172,9 @@ check "uninstall parsial: CLI bersama dipertahankan" test -x "$SB/.agent-loop/bi
 check "uninstall parsial: skill codex tetap" test -f "$SB/.codex/skills/alp-plan/SKILL.md"
 check "uninstall.sh exit 0" bash "$ROOT/uninstall.sh"
 for h in claude codex opencode dsh agy; do
-  check "$h: alp-* hilang" bash -c "! ls -d '$(skills_dir "$h")'/alp-* 2>/dev/null | grep -q ."
+  check "$h: alp-* hilang" none_match "$(skills_dir "$h")" 'alp-*' 
 done
-check "opencode: command alp-* hilang" bash -c "! ls '$SB/.config/opencode/command'/alp-*.md 2>/dev/null | grep -q ."
+check "opencode: command alp-* hilang" none_match "$SB/.config/opencode/command" 'alp-*.md' 
 check "skill lain masih ada" test -f "$SB/.claude/skills/skill-lain/SKILL.md"
 check "~/.agent-loop/bin hilang" test ! -e "$SB/.agent-loop/bin"
 check "~/.agent-loop/log tetap (berisi job)" test -f "$SB/.agent-loop/log/smoke-kil-sleep-30.meta"
@@ -167,7 +182,7 @@ check "~/.agent-loop/log tetap (berisi job)" test -f "$SB/.agent-loop/log/smoke-
 # ---------------------------------------------------------------------------
 section "repo"
 check "tidak ada folder docs/" test ! -e "$ROOT/docs"
-check "SKILL.md kanonik <= 400 baris" bash -c "for f in '$ROOT'/skills/*/SKILL.md; do [ \$(wc -l < \"\$f\") -le 400 ] || exit 1; done"
+check "SKILL.md kanonik <= 400 baris" skills_max_lines "$ROOT" 400
 check "HOME asli tidak tersentuh" test ! -e "$REAL_HOME/.agent-loop/log/smoke-ok-true.meta"
 
 printf '\n%d ok, %d gagal\n' "$pass" "$fail"
