@@ -691,6 +691,22 @@ cmd_list() {
 
 # ---- kill / clean ----------------------------------------------------------
 
+# Jumlah anggota hidup (bukan zombie) grup proses {pgid}. Wrapper job adalah
+# session leader berkat setsid, jadi grupnya ber-id sama dengan pid wrapper.
+group_members() {
+  ps -eo pgid=,stat= 2>/dev/null | awk -v g="$1" '$1 == g && $2 !~ /^Z/ { n++ } END { print n + 0 }'
+}
+
+# Tunggu sampai grup kosong atau batas waktu habis; 0 bila kosong.
+wait_group_empty() {
+  interval="$(poll_interval)"
+  deadline=$(( $(now) + $2 ))
+  while [ "$(group_members "$1")" -gt 0 ]; do
+    [ "$(now)" -lt "$deadline" ] || return 1
+    sleep "$interval"
+  done
+}
+
 cmd_kill() {
   [ $# -eq 1 ] || die_usage "kill butuh tepat satu id"
   id="$1"
@@ -700,27 +716,39 @@ cmd_kill() {
     exit "$EXIT_UNKNOWN"
   fi
   if ! job_alive "$id"; then
+    pid="$(job_pid "$id" 2>/dev/null || printf '')"
+    if [ -n "$pid" ] && [ "$(group_members "$pid")" -gt 0 ]; then
+      # Wrapper sudah tidak bisa dibuktikan milik job, jadi grup ini tidak
+      # disinyal — tetapi juga tidak dilaporkan "sudah berhenti".
+      printf 'alp-job: %s · wrapper sudah berakhir, tetapi grup proses %s masih punya anggota yang tidak bisa dibuktikan milik job ini — tidak disinyal; periksa manual: ps -o pid,pgid,cmd -g %s\n' \
+        "$id" "$pid" "$pid" >&2
+      exit "$EXIT_FAILED"
+    fi
     printf '[alp-job] %s · sudah berakhir, tidak ada yang dibunuh\n' "$id"
     exit "$EXIT_OK"
   fi
 
+  # Identitas wrapper terbukti (job_alive) → grup proses ber-id pid-nya milik
+  # job ini. Selama grup itu masih punya anggota, kernel tidak memberikan
+  # nomor itu ke proses lain, jadi sinyal berikutnya ke grup yang sama tetap
+  # sampai ke job ini — termasuk setelah wrapper sendiri berhenti. Tidak pernah
+  # `pkill` pola.
   pid="$(job_pid "$id")"
-  # Hanya pid yang tercatat skrip ini sendiri, dan grup proses milik job itu
-  # (session leader-nya sendiri berkat setsid). Tidak pernah `pkill` pola.
   kill -TERM "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
 
-  interval="$(poll_interval)"
-  deadline=$(( $(now) + KILL_GRACE ))
-  while [ "$(now)" -lt "$deadline" ] && job_alive "$id"; do
-    sleep "$interval"
-  done
-  if job_alive "$id"; then
-    kill -KILL "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+  # Hilangnya wrapper bukan bukti job berhenti: yang ditunggu adalah grupnya.
+  if ! wait_group_empty "$pid" "$KILL_GRACE"; then
+    kill -KILL "-$pid" 2>/dev/null || true
+    if ! wait_group_empty "$pid" "$KILL_GRACE"; then
+      printf 'alp-job: %s · grup proses %s masih punya %s anggota setelah TERM dan KILL — job TIDAK dilaporkan berhenti; periksa: ps -o pid,stat,cmd -g %s\n' \
+        "$id" "$pid" "$(group_members "$pid")" "$pid" >&2
+      exit "$EXIT_FAILED"
+    fi
   fi
 
   printf 'killed\n' > "$(exit_file "$id")"
   chmod 600 "$(exit_file "$id")"
-  printf '[alp-job] %s · dibunuh (pid %s) · berkas disisakan — alp-job clean %s\n' "$id" "$pid" "$id"
+  printf '[alp-job] %s · dibunuh (grup %s kosong) · berkas disisakan — alp-job clean %s\n' "$id" "$pid" "$id"
 }
 
 cmd_clean() {

@@ -131,8 +131,14 @@ Laporkan perintah dan baris `__EXIT__`, bukan path log — log lulus sudah dihap
 
 Hanya untuk job milik pekerjaanmu sendiri yang memang harus dihentikan (salah
 perintah, tergantung). `kill` mengirim TERM ke grup proses job, menunggu
-sebentar, lalu KILL. Setelahnya `wait` mengembalikan 4; catat, lalu `clean`.
-Tidak pernah `pkill` berdasarkan pola.
+sampai **seluruh grup** kosong — bukan hanya wrapper — lalu KILL bila masih ada
+anggota. Setelahnya `wait` mengembalikan 4; catat, lalu `clean`. Tidak pernah
+`pkill` berdasarkan pola.
+
+`kill` exit 1 berarti job **tidak** dilaporkan berhenti: grup masih punya
+anggota setelah TERM dan KILL, atau wrapper sudah tidak bisa dibuktikan milik
+job sementara grup ber-id itu masih berisi (tidak disinyal sama sekali).
+Periksa dengan perintah `ps` yang dicetaknya sebelum `clean`.
 
 ## 10. Batas skill ini
 
