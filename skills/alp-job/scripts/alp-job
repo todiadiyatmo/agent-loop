@@ -120,6 +120,17 @@ command_slug() {
 
 # ---- berkas job ------------------------------------------------------------
 
+# Id yang diterima dari argumen dipakai sebagai nama berkas di $LOG_DIR, jadi
+# bentuknya harus persis bentuk yang dihasilkan `run`: huruf kecil, angka, dan
+# tanda hubung. Komponen path (`/`, `..`) atau karakter lain ditolak sebagai
+# salah pakai sebelum ada berkas atau proses yang disentuh.
+require_id() {
+  case "$1" in
+    ''|-*|*[!a-z0-9-]*) die_usage "id tidak valid: '$1' (hanya a-z, 0-9, dan -)" ;;
+  esac
+}
+
+
 log_file()  { printf '%s/%s.log'  "$LOG_DIR" "$1"; }
 pid_file()  { printf '%s/%s.pid'  "$LOG_DIR" "$1"; }
 exit_file() { printf '%s/%s.exit' "$LOG_DIR" "$1"; }
@@ -430,6 +441,7 @@ settle() {
 cmd_wait() {
   [ $# -gt 0 ] || die_usage "wait butuh sebuah id"
   id="$1"; shift
+  require_id "$id"
   timeout="$DEFAULT_TIMEOUT"
   every="$DEFAULT_EVERY"
   tail_lines="$DEFAULT_TAIL"
@@ -491,6 +503,7 @@ cmd_wait() {
 cmd_status() {
   [ $# -eq 1 ] || die_usage "status butuh tepat satu id"
   id="$1"
+  require_id "$id"
   if ! job_known "$id"; then
     printf 'unknown\n'
     exit "$EXIT_UNKNOWN"
@@ -515,6 +528,7 @@ cmd_status() {
 cmd_tail() {
   [ $# -gt 0 ] || die_usage "tail butuh sebuah id"
   id="$1"; shift
+  require_id "$id"
   lines="$DEFAULT_TAIL"
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -583,6 +597,7 @@ cmd_list() {
 cmd_kill() {
   [ $# -eq 1 ] || die_usage "kill butuh tepat satu id"
   id="$1"
+  require_id "$id"
   if ! job_known "$id"; then
     printf 'alp-job: id tidak dikenal: %s\n' "$id" >&2
     exit "$EXIT_UNKNOWN"
@@ -614,6 +629,7 @@ cmd_kill() {
 cmd_clean() {
   [ $# -eq 1 ] || die_usage "clean butuh tepat satu id"
   id="$1"
+  require_id "$id"
   if ! job_known "$id"; then
     printf 'alp-job: id tidak dikenal: %s\n' "$id" >&2
     exit "$EXIT_UNKNOWN"

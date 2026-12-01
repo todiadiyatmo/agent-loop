@@ -133,6 +133,10 @@ exp 0  "$J" run --session smoke --task kil -- sleep 30
 exp 0  "$J" kill smoke-kil-sleep-30
 exp 4  "$J" wait smoke-kil-sleep-30
 check "log di \$HOME/.agent-loop/log" test -f "$SB/.agent-loop/log/smoke-kil-sleep-30.meta"
+echo korban > "$SB/.agent-loop/korban.log"
+exp 64 "$J" clean ../korban
+exp 64 "$J" status sub/korban
+check "id berkomponen path tidak menyentuh berkas di luar log" test -f "$SB/.agent-loop/korban.log"
 
 # ---------------------------------------------------------------------------
 section "uninstall"
