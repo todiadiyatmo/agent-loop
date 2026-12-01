@@ -152,6 +152,9 @@ kill "$ASING" 2>/dev/null; wait "$ASING" 2>/dev/null
 
 # ---------------------------------------------------------------------------
 section "uninstall"
+check "uninstall --claude saja exit 0" bash "$ROOT/uninstall.sh" --claude
+check "uninstall parsial: CLI bersama dipertahankan" test -x "$SB/.agent-loop/bin/alp-job"
+check "uninstall parsial: skill codex tetap" test -f "$SB/.codex/skills/alp-plan/SKILL.md"
 check "uninstall.sh exit 0" bash "$ROOT/uninstall.sh"
 for h in claude codex opencode dsh agy; do
   check "$h: alp-* hilang" bash -c "! ls -d '$(skills_dir "$h")'/alp-* 2>/dev/null | grep -q ."

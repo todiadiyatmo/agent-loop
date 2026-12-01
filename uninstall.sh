@@ -47,5 +47,20 @@ for h in "${selected[@]}"; do
   echo "✓ $h: skill alp-* dihapus"
 done
 
-rm -rf "${ALP_HOME:?}/bin"
-echo "✓ $ALP_HOME/bin dihapus ($ALP_HOME/log dibiarkan)"
+# CLI dipakai bersama semua harness: hapus hanya bila tidak ada lagi harness
+# yang masih memasang skill alp-*.
+still_installed=()
+for h in "${HARNESSES[@]}"; do
+  root="$(harness_root "$h")"
+  for skill in "${SKILLS[@]}"; do
+    if [ -d "$root/skills/$skill" ]; then still_installed+=("$h"); break; fi
+  done
+done
+
+if [ ${#still_installed[@]} -eq 0 ]; then
+  rm -f "$ALP_HOME/bin/alp-job"
+  rmdir "$ALP_HOME/bin" 2>/dev/null || true
+  echo "✓ $ALP_HOME/bin dihapus ($ALP_HOME/log dibiarkan)"
+else
+  echo "✓ $ALP_HOME/bin dipertahankan — masih dipakai: ${still_installed[*]}"
+fi
