@@ -6,7 +6,7 @@
   <rect x="20" y="50" width="820" height="40" rx="6" fill="#0f172a"/>
   <g fill="#ffffff" font-weight="bold">
     <text x="36" y="76" font-family="monospace">./tmp/{session-id}/</text>
-    <text x="420" y="76" text-anchor="middle" font-family="monospace">alp-plan</text>
+    <text x="420" y="76" text-anchor="middle" font-family="monospace">alp-prepare</text>
     <text x="590" y="76" text-anchor="middle" font-family="monospace">alp-execute</text>
     <text x="760" y="76" text-anchor="middle" font-family="monospace">alp-review</text>
   </g>

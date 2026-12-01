@@ -1,5 +1,6 @@
 tmp/
+sample/*
+!sample/.gitkeep
 # tmp-agent — hide agent files from client repo
 /AGENTS.md
 /CLAUDE.md
-/docs/

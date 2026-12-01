@@ -1,43 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 260" width="880" height="260" font-family="sans-serif" font-size="15">
-  <rect width="880" height="260" fill="#ffffff"/>
-  <text x="440" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">Alur utama: plan → execute → review, ulangi sampai bersih</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 260" width="1020" height="260" font-family="sans-serif" font-size="15">
+  <rect width="1020" height="260" fill="#ffffff"/>
+  <text x="510" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">Alur utama: plan → prepare → execute → review, ulangi sampai bersih</text>
 
   <g stroke="#334155" stroke-width="2">
-    <rect x="20" y="70" width="150" height="60" rx="10" fill="#f1f5f9"/>
-    <rect x="220" y="70" width="150" height="60" rx="10" fill="#e0f2fe"/>
-    <rect x="420" y="70" width="150" height="60" rx="10" fill="#f1f5f9"/>
-    <path d="M690 55 L765 100 L690 145 L615 100 Z" fill="#fef9c3"/>
-    <rect x="800" y="78" width="66" height="44" rx="22" fill="#dcfce7"/>
+    <rect x="20" y="70" width="140" height="60" rx="10" fill="#f1f5f9"/>
+    <rect x="196" y="70" width="140" height="60" rx="10" fill="#f1f5f9"/>
+    <rect x="372" y="70" width="150" height="60" rx="10" fill="#e0f2fe"/>
+    <rect x="558" y="70" width="150" height="60" rx="10" fill="#f1f5f9"/>
+    <path d="M818 55 L888 100 L818 145 L748 100 Z" fill="#fef9c3"/>
+    <rect x="924" y="78" width="76" height="44" rx="22" fill="#dcfce7"/>
   </g>
 
   <g fill="#0f172a" text-anchor="middle">
-    <text x="95" y="98" font-family="monospace" font-weight="bold">alp-plan</text>
-    <text x="95" y="118" font-size="12" fill="#475569">ide → PRD → sesi</text>
-    <text x="295" y="98" font-family="monospace" font-weight="bold">alp-execute</text>
-    <text x="295" y="118" font-size="12" fill="#475569">1 unit = 1 commit</text>
-    <text x="495" y="98" font-family="monospace" font-weight="bold">alp-review</text>
-    <text x="495" y="118" font-size="12" fill="#475569">temuan + file:line</text>
-    <text x="690" y="96">ada</text>
-    <text x="690" y="114">temuan?</text>
-    <text x="833" y="105" font-size="13">selesai</text>
+    <text x="90" y="98" font-family="monospace" font-weight="bold">alp-plan</text>
+    <text x="90" y="118" font-size="12" fill="#475569">ide → PRD</text>
+    <text x="266" y="98" font-family="monospace" font-weight="bold">alp-prepare</text>
+    <text x="266" y="118" font-size="12" fill="#475569">PRD → ./tmp/sesi</text>
+    <text x="447" y="98" font-family="monospace" font-weight="bold">alp-execute</text>
+    <text x="447" y="118" font-size="12" fill="#475569">1 unit = 1 commit</text>
+    <text x="633" y="98" font-family="monospace" font-weight="bold">alp-review</text>
+    <text x="633" y="118" font-size="12" fill="#475569">temuan + file:line</text>
+    <text x="818" y="96">ada</text>
+    <text x="818" y="114">temuan?</text>
+    <text x="962" y="105" font-size="13">selesai</text>
   </g>
 
   <g stroke="#334155" stroke-width="2" fill="none">
-    <line x1="170" y1="100" x2="216" y2="100"/>
-    <line x1="370" y1="100" x2="416" y2="100"/>
-    <line x1="570" y1="100" x2="611" y2="100"/>
-    <line x1="765" y1="100" x2="796" y2="100"/>
+    <line x1="160" y1="100" x2="192" y2="100"/>
+    <line x1="336" y1="100" x2="368" y2="100"/>
+    <line x1="522" y1="100" x2="554" y2="100"/>
+    <line x1="708" y1="100" x2="744" y2="100"/>
+    <line x1="888" y1="100" x2="920" y2="100"/>
   </g>
-  <path d="M690 145 L690 205 L295 205 L295 136" stroke="#2563eb" stroke-width="3" fill="none"/>
+  <path d="M818 145 L818 205 L447 205 L447 136" stroke="#2563eb" stroke-width="3" fill="none"/>
 
-  <text x="781" y="90" text-anchor="middle" font-size="12" fill="#15803d">tidak</text>
-  <text x="704" y="170" font-size="12" fill="#2563eb">ya</text>
-  <text x="492" y="232" text-anchor="middle" font-size="13" fill="#2563eb">baris review dikerjakan alp-execute lebih dulu, lalu review lagi</text>
+  <text x="905" y="90" text-anchor="middle" font-size="12" fill="#15803d">tidak</text>
+  <text x="832" y="170" font-size="12" fill="#2563eb">ya</text>
+  <text x="632" y="232" text-anchor="middle" font-size="13" fill="#2563eb">baris review dikerjakan alp-execute lebih dulu, lalu review lagi</text>
   <g>
-    <path d="M216.0 100.0L207.0 104.5L207.0 95.5Z" fill="#334155"/>
-    <path d="M416.0 100.0L407.0 104.5L407.0 95.5Z" fill="#334155"/>
-    <path d="M611.0 100.0L602.0 104.5L602.0 95.5Z" fill="#334155"/>
-    <path d="M796.0 100.0L787.0 104.5L787.0 95.5Z" fill="#334155"/>
-    <path d="M295.0 136.0L299.5 145.0L290.5 145.0Z" fill="#2563eb"/>
+    <path d="M192.0 100.0L183.0 104.5L183.0 95.5Z" fill="#334155"/>
+    <path d="M368.0 100.0L359.0 104.5L359.0 95.5Z" fill="#334155"/>
+    <path d="M554.0 100.0L545.0 104.5L545.0 95.5Z" fill="#334155"/>
+    <path d="M744.0 100.0L735.0 104.5L735.0 95.5Z" fill="#334155"/>
+    <path d="M920.0 100.0L911.0 104.5L911.0 95.5Z" fill="#334155"/>
+    <path d="M447.0 136.0L451.5 145.0L442.5 145.0Z" fill="#2563eb"/>
   </g>
 </svg>

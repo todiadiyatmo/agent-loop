@@ -7,7 +7,7 @@ description: Periksa hasil sebuah sesi di `./tmp/{session-id}/` terhadap PRD dan
 
 # alp-review — Memeriksa Hasil Sesi, Mencatat Temuan
 
-`alp-review` adalah langkah ketiga loop **plan → execute → review**. Ia membaca
+`alp-review` adalah langkah keempat loop **plan → prepare → execute → review**. Ia membaca
 apa yang sudah dikerjakan `alp-execute`, membandingkannya dengan PRD dan task,
 lalu menuliskan setiap selisih sebagai **baris review**. Baris review itu
 dikerjakan `alp-execute` pada putaran berikutnya — lebih dulu daripada task.

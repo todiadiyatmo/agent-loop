@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320" font-family="sans-serif" font-size="13">
+  <rect width="960" height="320" fill="#ffffff"/>
+  <text x="480" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">ERD — Sistem Gudang (Many-to-Many via item_stocks)</text>
+
+  <!-- Table: items -->
+  <g transform="translate(24, 60)">
+    <rect width="250" height="196" rx="8" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+    <path d="M0 8 Q0 0 8 0 L242 0 Q250 0 250 8 L250 36 L0 36 Z" fill="#0f172a"/>
+    <text x="125" y="23" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="14">items</text>
+    <g font-family="monospace" font-size="12" fill="#0f172a">
+      <text x="14" y="60"><tspan fill="#b45309" font-weight="bold">PK</tspan> id</text><text x="236" y="60" text-anchor="end" fill="#64748b">bigint</text>
+      <text x="14" y="84"><tspan fill="#1d4ed8" font-weight="bold">UK</tspan> sku</text><text x="236" y="84" text-anchor="end" fill="#64748b">varchar</text>
+      <text x="14" y="108">   name</text><text x="236" y="108" text-anchor="end" fill="#64748b">varchar</text>
+      <text x="14" y="132">   unit</text><text x="236" y="132" text-anchor="end" fill="#64748b">varchar</text>
+      <text x="14" y="156">   created_at</text><text x="236" y="156" text-anchor="end" fill="#64748b">timestamp</text>
+      <text x="14" y="180">   updated_at</text><text x="236" y="180" text-anchor="end" fill="#64748b">timestamp</text>
+    </g>
+    <line x1="0" y1="68" x2="250" y2="68" stroke="#e2e8f0"/>
+  </g>
+
+  <!-- Table: item_stocks (pivot) -->
+  <g transform="translate(335, 60)">
+    <rect width="290" height="196" rx="8" fill="#f8fafc" stroke="#2563eb" stroke-width="2"/>
+    <path d="M0 8 Q0 0 8 0 L282 0 Q290 0 290 8 L290 36 L0 36 Z" fill="#1d4ed8"/>
+    <text x="145" y="23" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="14">item_stocks (pivot)</text>
+    <g font-family="monospace" font-size="12" fill="#0f172a">
+      <text x="14" y="60"><tspan fill="#b45309" font-weight="bold">PK</tspan> id</text><text x="276" y="60" text-anchor="end" fill="#64748b">bigint</text>
+      <text x="14" y="84"><tspan fill="#15803d" font-weight="bold">FK</tspan> item_id</text><text x="276" y="84" text-anchor="end" fill="#64748b">bigint · UK</text>
+      <text x="14" y="108"><tspan fill="#15803d" font-weight="bold">FK</tspan> storage_location_id</text><text x="276" y="108" text-anchor="end" fill="#64748b">bigint · UK</text>
+      <text x="14" y="132">   quantity</text><text x="276" y="132" text-anchor="end" fill="#64748b">int (min 0)</text>
+      <text x="14" y="156">   created_at</text><text x="276" y="156" text-anchor="end" fill="#64748b">timestamp</text>
+      <text x="14" y="180">   updated_at</text><text x="276" y="180" text-anchor="end" fill="#64748b">timestamp</text>
+    </g>
+    <line x1="0" y1="68" x2="290" y2="68" stroke="#cbd5e1"/>
+  </g>
+
+  <!-- Table: storage_locations -->
+  <g transform="translate(686, 60)">
+    <rect width="250" height="220" rx="8" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+    <path d="M0 8 Q0 0 8 0 L242 0 Q250 0 250 8 L250 36 L0 36 Z" fill="#0f172a"/>
+    <text x="125" y="23" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="14">storage_locations</text>
+    <g font-family="monospace" font-size="12" fill="#0f172a">
+      <text x="14" y="60"><tspan fill="#b45309" font-weight="bold">PK</tspan> id</text><text x="236" y="60" text-anchor="end" fill="#64748b">bigint</text>
+      <text x="14" y="84"><tspan fill="#1d4ed8" font-weight="bold">UK</tspan> code</text><text x="236" y="84" text-anchor="end" fill="#64748b">varchar</text>
+      <text x="14" y="108">   name</text><text x="236" y="108" text-anchor="end" fill="#64748b">varchar</text>
+      <text x="14" y="132">   description</text><text x="236" y="132" text-anchor="end" fill="#64748b">text (null)</text>
+      <text x="14" y="156">   created_at</text><text x="236" y="156" text-anchor="end" fill="#64748b">timestamp</text>
+      <text x="14" y="180">   updated_at</text><text x="236" y="180" text-anchor="end" fill="#64748b">timestamp</text>
+    </g>
+    <line x1="0" y1="68" x2="250" y2="68" stroke="#e2e8f0"/>
+  </g>
+
+  <!-- Connectors -->
+  <g stroke="#334155" stroke-width="2" fill="none">
+    <!-- items -> item_stocks -->
+    <line x1="274" y1="140" x2="335" y2="140"/>
+    <line x1="282" y1="132" x2="282" y2="148"/>
+    <line x1="335" y1="140" x2="323" y2="132"/>
+    <line x1="335" y1="140" x2="323" y2="148"/>
+    <!-- item_stocks <- storage_locations -->
+    <line x1="625" y1="164" x2="686" y2="164"/>
+    <line x1="678" y1="156" x2="678" y2="172"/>
+    <line x1="625" y1="164" x2="637" y2="156"/>
+    <line x1="625" y1="164" x2="637" y2="172"/>
+  </g>
+  <g font-size="11" fill="#475569" text-anchor="middle">
+    <text x="292" y="126">1</text>
+    <text x="318" y="126">0..*</text>
+    <text x="642" y="150">0..*</text>
+    <text x="668" y="150">1</text>
+  </g>
+
+  <!-- Footnote -->
+  <text x="24" y="302" font-size="12" fill="#475569">Catatan: unique(item_id, storage_location_id) pada item_stocks; FK memakai cascadeOnDelete(); quantity diakses via withPivot('quantity').</text>
+</svg>

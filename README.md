@@ -7,11 +7,12 @@ cara plan yang benar: ide atau PRD dipecah menjadi **sesi task di disk**,
 dikerjakan satu unit satu commit, **direview** dengan bukti `file:line`, lalu
 diulang sampai review tidak menemukan apa-apa lagi.
 
-Isinya empat skill, satu CLI, dan tidak ada yang lain:
+Isinya lima skill, satu CLI, dan tidak ada yang lain:
 
 | Skill | Peran |
 |---|---|
-| `alp-plan` | ide → PRD (lewat wawancara), PRD → sesi task di `./tmp/{session-id}/` |
+| `alp-plan` | ide → PRD di `docs/prd/` lewat wawancara singkat, lalu berhenti untuk persetujuan |
+| `alp-prepare` | PRD → sesi task di `./tmp/{session-id}/`, atau tambah task ke sesi yang ada |
 | `alp-execute` | kerjakan task satu per satu atau semuanya; satu unit = satu commit |
 | `alp-review` | baca diff sesi, catat temuan sebagai baris review; tidak pernah mengubah kode |
 | `alp-job` | jalankan perintah lama secara lepas, pantau di foreground |
@@ -40,11 +41,11 @@ bash tests/smoke.sh                # uji install/uninstall di HOME sandbox ./tmp
 
 ### Alur utama
 
-![Alur utama: alp-plan, alp-execute, alp-review, ulangi bila ada temuan](assets/diagrams/alur-utama.svg)
+![Alur utama: alp-plan, alp-prepare, alp-execute, alp-review, ulangi bila ada temuan](assets/diagrams/alur-utama.svg)
 
 ```text
 alp-plan tambahkan export CSV di halaman laporan   # wawancara → docs/prd/prd-01-export-csv.md, berhenti
-alp-plan docs/prd/prd-01-export-csv.md             # setelah disetujui → ./tmp/vibrant-oak-42/
+alp-prepare docs/prd/prd-01-export-csv.md          # setelah disetujui → ./tmp/vibrant-oak-42/
 alp-execute vibrant-oak-42 all                     # kerjakan semua task
 alp-review vibrant-oak-42                          # catat temuan sebagai baris review
 alp-execute vibrant-oak-42 all                     # baris review dikerjakan lebih dulu
@@ -54,7 +55,7 @@ Cara memanggil skill per harness:
 
 | Harness | Pemanggilan |
 |---|---|
-| Claude Code, opencode, AGY | `/alp-plan …`, `/alp-execute …`, `/alp-review …` |
+| Claude Code, opencode, AGY | `/alp-plan …`, `/alp-prepare …`, `/alp-execute …`, `/alp-review …` |
 | Codex, DSH | sebut nama skill-nya: "pakai alp-execute pada vibrant-oak-42" |
 
 ### Dua cara eksekusi
@@ -110,6 +111,14 @@ meninggalkan commit `{session-id} task-N: …` / `review-N: …` yang bisa dibac
 di-revert satu per satu. Skrip yang mengulang dua perintah itu mudah ditulis;
 yang tidak bisa diotomasi adalah keputusan kapan sebuah temuan memang bukan
 masalah — itu tetap di tangan developer.
+
+## Tutorial
+
+Ingin melihat alur `alp-plan` → `alp-prepare` → `alp-execute` → `alp-review`
+pada studi kasus nyata? Ikuti panduan lengkap di
+[**`docs/tutorial.md`**](docs/tutorial.md) menggunakan contoh PRD Sistem Gudang
+([`docs/prd/prd-01-sistem-gudang.md`](docs/prd/prd-01-sistem-gudang.md), lengkap
+dengan ERD dan mockup SVG).
 
 ## Asal-usul
 

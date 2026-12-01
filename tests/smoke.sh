@@ -39,7 +39,7 @@ SB="$(mktemp -d "$PARENT_PHYS/run.XXXXXX")" || { echo "✗ gagal membuat sandbox
 
 export HOME="$SB"
 unset CODEX_HOME DSH_HOME AGY_CONFIG_DIR
-SKILLS=(alp-plan alp-execute alp-review alp-job)
+SKILLS=(alp-plan alp-prepare alp-execute alp-review alp-job)
 
 pass=0; fail=0
 ok()  { pass=$((pass + 1)); printf '  ok    %s\n' "$1"; }
@@ -100,7 +100,7 @@ check "install.sh --agy exit 0" bash "$ROOT/install.sh" --agy
 check "install ulang (idempoten) exit 0" bash "$ROOT/install.sh"
 
 # ---------------------------------------------------------------------------
-section "empat skill per harness, tanpa marker tersisa"
+section "lima skill per harness, tanpa marker tersisa"
 for h in claude codex opencode dsh agy; do
   d="$(skills_dir "$h")"
   for s in "${SKILLS[@]}"; do
@@ -109,7 +109,7 @@ for h in claude codex opencode dsh agy; do
   check "$h: tidak ada 'alp:harness-'" no_marker "$d"
   check "$h: frontmatter utuh" frontmatter_ok "$d/alp-plan/SKILL.md"
 done
-check "opencode: 4 command alp-*.md" count_files "$SB/.config/opencode/command" 'alp-*.md' 4
+check "opencode: 5 command alp-*.md" count_files "$SB/.config/opencode/command" 'alp-*.md' 5
 check "skill lain tidak tersentuh" grep -q "jangan dihapus" "$SB/.claude/skills/skill-lain/SKILL.md"
 
 section "isi overlay tersisip"
@@ -181,7 +181,8 @@ check "~/.agent-loop/log tetap (berisi job)" test -f "$SB/.agent-loop/log/smoke-
 
 # ---------------------------------------------------------------------------
 section "repo"
-check "tidak ada folder docs/" test ! -e "$ROOT/docs"
+check "docs/tutorial.md ada" test -s "$ROOT/docs/tutorial.md"
+check "docs/prd/prd-01-sistem-gudang.md ada" test -s "$ROOT/docs/prd/prd-01-sistem-gudang.md"
 check "SKILL.md kanonik <= 400 baris" skills_max_lines "$ROOT" 400
 check "HOME asli tidak tersentuh" test ! -e "$REAL_HOME/.agent-loop/log/smoke-ok-true.meta"
 

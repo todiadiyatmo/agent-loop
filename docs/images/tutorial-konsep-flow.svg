@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="sans-serif" font-size="13">
+  <rect width="980" height="420" fill="#ffffff"/>
+  <text x="490" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#0f172a">Konsep agent-loop: Prompting → PRD → Sesi (X Step) → Execute &amp; Review</text>
+
+  <!-- Stage 1: Prompting -->
+  <g transform="translate(20, 56)">
+    <rect width="210" height="270" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+    <rect width="210" height="36" rx="10" fill="#0f172a"/>
+    <text x="105" y="23" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="13">Step A · alp-plan</text>
+    <text x="16" y="62" font-size="12" font-weight="bold" fill="#0f172a">1. Prompt ideasi</text>
+    <rect x="16" y="72" width="178" height="62" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="24" y="92" font-size="11" fill="#334155">"Buat Sistem Gudang</text>
+    <text x="24" y="108" font-size="11" fill="#334155">Laravel + Vue, ERD</text>
+    <text x="24" y="124" font-size="11" fill="#334155">items ↔ locations..."</text>
+
+    <text x="16" y="160" font-size="12" font-weight="bold" fill="#0f172a">2. Wawancara singkat</text>
+    <rect x="16" y="170" width="178" height="48" rx="6" fill="#fef9c3" stroke="#fde047"/>
+    <text x="24" y="190" font-size="11" fill="#713f12">Kunci scope, validasi,</text>
+    <text x="24" y="206" font-size="11" fill="#713f12">ERD, &amp; acceptance</text>
+
+    <text x="105" y="248" text-anchor="middle" font-size="11" fill="#64748b">Berhenti untuk</text>
+    <text x="105" y="262" text-anchor="middle" font-size="11" fill="#64748b">persetujuan developer</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="230" y1="190" x2="264" y2="190" stroke="#334155" stroke-width="2"/>
+  <path d="M268 190 L258 185 L258 195 Z" fill="#334155"/>
+
+  <!-- Stage 2: PRD -->
+  <g transform="translate(270, 56)">
+    <rect width="220" height="270" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <rect width="220" height="36" rx="10" fill="#1d4ed8"/>
+    <text x="110" y="23" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="13">Dokumen PRD</text>
+    <text x="16" y="60" font-family="monospace" font-size="11" font-weight="bold" fill="#1e3a8a">docs/prd/prd-01-*.md</text>
+    <g font-size="11" fill="#1e293b">
+      <rect x="16" y="72" width="188" height="26" rx="5" fill="#ffffff" stroke="#bfdbfe"/>
+      <text x="26" y="89">• Ringkasan &amp; Scope</text>
+      <rect x="16" y="104" width="188" height="26" rx="5" fill="#ffffff" stroke="#bfdbfe"/>
+      <text x="26" y="121">• ERD &amp; Skema Tabel</text>
+      <rect x="16" y="136" width="188" height="26" rx="5" fill="#ffffff" stroke="#bfdbfe"/>
+      <text x="26" y="153">• Mockup UI (1 SVG/layar)</text>
+      <rect x="16" y="168" width="188" height="26" rx="5" fill="#ffffff" stroke="#bfdbfe"/>
+      <text x="26" y="185">• Acceptance Criteria</text>
+      <rect x="16" y="200" width="188" height="26" rx="5" fill="#ffffff" stroke="#bfdbfe"/>
+      <text x="26" y="217">• Task Breakdown (7 unit)</text>
+    </g>
+    <text x="110" y="252" text-anchor="middle" font-size="11" fill="#1d4ed8" font-weight="bold">Sudah di-commit di repo ini</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="490" y1="190" x2="524" y2="190" stroke="#334155" stroke-width="2"/>
+  <path d="M528 190 L518 185 L518 195 Z" fill="#334155"/>
+
+  <!-- Stage 3: Session (X steps) -->
+  <g transform="translate(530, 56)">
+    <rect width="230" height="270" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+    <rect width="230" height="36" rx="10" fill="#0f172a"/>
+    <text x="115" y="23" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="13">Step B · alp-prepare</text>
+    <text x="16" y="60" font-family="monospace" font-size="11" font-weight="bold" fill="#0f172a">./tmp/{session-id}/</text>
+
+    <g font-family="monospace" font-size="11" fill="#334155">
+      <rect x="16" y="70" width="198" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="24" y="85">manifest.md · status.md</text>
+      <rect x="16" y="96" width="198" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="24" y="111">memory.md (append-only)</text>
+    </g>
+
+    <text x="16" y="138" font-size="11" font-weight="bold" fill="#0f172a">Pecahan X Step (task-1..N):</text>
+    <g font-family="monospace" font-size="11" fill="#0f172a">
+      <rect x="16" y="146" width="198" height="22" rx="4" fill="#e0f2fe" stroke="#93c5fd"/>
+      <text x="24" y="161">task-1.md  Setup &amp; Docker</text>
+      <rect x="16" y="172" width="198" height="22" rx="4" fill="#e0f2fe" stroke="#93c5fd"/>
+      <text x="24" y="187">task-2.md  Migrasi &amp; Model</text>
+      <rect x="16" y="198" width="198" height="22" rx="4" fill="#e0f2fe" stroke="#93c5fd"/>
+      <text x="24" y="213">task-3.md  Lokalisasi id/en</text>
+      <rect x="16" y="224" width="198" height="22" rx="4" fill="#e0f2fe" stroke="#93c5fd"/>
+      <text x="24" y="239">task-4..7  CRUD &amp; Penempatan</text>
+    </g>
+    <text x="115" y="262" text-anchor="middle" font-size="11" fill="#64748b">Cek dulu sebelum eksekusi</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="760" y1="190" x2="794" y2="190" stroke="#334155" stroke-width="2"/>
+  <path d="M798 190 L788 185 L788 195 Z" fill="#334155"/>
+
+  <!-- Stage 4: Execute & Review Loop -->
+  <g transform="translate(800, 56)">
+    <rect width="160" height="270" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+    <rect width="160" height="36" rx="10" fill="#15803d"/>
+    <text x="80" y="23" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="12">Step C &amp; D</text>
+
+    <rect x="14" y="54" width="132" height="62" rx="6" fill="#ffffff" stroke="#86efac"/>
+    <text x="80" y="76" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="12" fill="#0f172a">alp-execute</text>
+    <text x="80" y="94" text-anchor="middle" font-size="11" fill="#334155">Kerjakan di</text>
+    <text x="80" y="108" text-anchor="middle" font-family="monospace" font-size="11" fill="#15803d">sample/</text>
+
+    <line x1="80" y1="116" x2="80" y2="146" stroke="#15803d" stroke-width="2"/>
+    <path d="M80 150 L75 140 L85 140 Z" fill="#15803d"/>
+
+    <rect x="14" y="152" width="132" height="62" rx="6" fill="#ffffff" stroke="#86efac"/>
+    <text x="80" y="174" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="12" fill="#0f172a">alp-review</text>
+    <text x="80" y="192" text-anchor="middle" font-size="11" fill="#334155">Temuan + bukti</text>
+    <text x="80" y="206" text-anchor="middle" font-family="monospace" font-size="11" fill="#1d4ed8">review-N.md</text>
+
+    <text x="80" y="242" text-anchor="middle" font-size="11" font-weight="bold" fill="#15803d">Ulangi sampai</text>
+    <text x="80" y="258" text-anchor="middle" font-size="11" font-weight="bold" fill="#15803d">0 temuan baru</text>
+  </g>
+
+  <!-- Bottom note -->
+  <rect x="20" y="348" width="940" height="52" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="36" y="370" font-size="12" font-weight="bold" fill="#0f172a">Kenapa dipisah menjadi PRD → Sesi (X Step)?</text>
+  <text x="36" y="389" font-size="12" fill="#334155">PRD mengunci "apa yang dibangun" (kontrak), sedangkan folder sesi ./tmp/{session-id}/ memecahnya jadi langkah kecil agar konteks tidak hilang.</text>
+</svg>

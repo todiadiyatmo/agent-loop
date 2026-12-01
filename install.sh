@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# install.sh — pasang skill agent-loop (alp-plan, alp-execute, alp-review,
-# alp-job) ke harness yang dipilih, plus CLI alp-job ke ~/.agent-loop/bin/.
+# install.sh — pasang skill agent-loop (alp-plan, alp-prepare, alp-execute,
+# alp-review, alp-job) ke harness yang dipilih, plus CLI alp-job ke ~/.agent-loop/bin/.
 #
 #   bash install.sh                 # semua harness yang terdeteksi
 #   bash install.sh --claude --dsh  # hanya harness yang disebut
@@ -16,7 +16,7 @@
 set -euo pipefail
 
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SKILLS=(alp-plan alp-execute alp-review alp-job)
+SKILLS=(alp-plan alp-prepare alp-execute alp-review alp-job)
 HARNESSES=(claude codex opencode dsh agy)
 MARKER_PREFIX="alp:harness-"
 ALP_HOME="$HOME/.agent-loop"

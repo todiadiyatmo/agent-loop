@@ -1,14 +1,14 @@
 ---
 name: alp-execute
-description: Kerjakan sesi task di `./tmp/{session-id}/` yang dibuat alp-plan — satu unit berikutnya, semua unit (`all`), atau satu task tertentu (`task-3`). Baris review yang `todo` dikerjakan lebih dulu. Setiap unit yang selesai menjadi tepat satu commit; tidak pernah push.
+description: Kerjakan sesi task di `./tmp/{session-id}/` yang dibuat alp-prepare — satu unit berikutnya, semua unit (`all`), atau satu task tertentu (`task-3`). Baris review yang `todo` dikerjakan lebih dulu. Setiap unit yang selesai menjadi tepat satu commit; tidak pernah push.
 ---
 
 <!-- alp:harness-header -->
 
 # alp-execute — Mengerjakan Sesi, Satu Unit Satu Commit
 
-`alp-execute` adalah langkah kedua loop **plan → execute → review**. Ia membaca
-sesi yang ditulis `alp-plan`, mengerjakan task dan baris review satu per satu,
+`alp-execute` adalah langkah ketiga loop **plan → prepare → execute → review**. Ia membaca
+sesi yang ditulis `alp-prepare`, mengerjakan task dan baris review satu per satu,
 dan meninggalkan jejak di `status.md`, `memory.md`, dan riwayat git.
 
 ## 1. Pemanggilan
@@ -16,6 +16,7 @@ dan meninggalkan jejak di `status.md`, `memory.md`, dan riwayat git.
 | Bentuk | Yang dikerjakan |
 |---|---|
 | `alp-execute {session-id}` | **satu** unit berikutnya, lalu berhenti dan tawarkan lanjut |
+| `alp-execute {session-id} {N}` | maksimal **`N` unit** berikutnya berurutan (mis. `2` atau `3`), lalu berhenti; cocok untuk menjaga konteks tetap segar |
 | `alp-execute {session-id} all` | semua unit berurutan, tanpa bertanya, sampai habis atau ada `blocked` |
 | `alp-execute {session-id} task-3` | hanya task 3 (dependensinya harus sudah `done`) |
 
@@ -264,6 +265,7 @@ Setelah setiap unit:
 ```
 
 - Tanpa modifier: tanya apakah lanjut ke unit berikutnya.
+- `{N}` (angka bulat ≥ 1, mis. `2` atau `3`): langsung lanjut tanpa bertanya sampai `N` unit selesai (atau habis / `blocked`), lalu berhenti dan laporkan sisa unit.
 - `all`: langsung lanjut tanpa bertanya.
 - Semua unit `done`: laporkan hasil full suite (bila ada), lalu sarankan
   `alp-review {session-id}`. Loop selesai ketika semua task dan

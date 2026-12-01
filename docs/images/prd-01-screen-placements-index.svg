@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 460" width="840" height="460" font-family="sans-serif" font-size="13">
+  <rect width="840" height="460" fill="#ffffff"/>
+  <rect x="16" y="16" width="808" height="428" rx="10" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+  <path d="M16 26 Q16 16 26 16 L814 16 Q824 16 824 26 L824 52 L16 52 Z" fill="#f1f5f9"/>
+  <line x1="16" y1="52" x2="824" y2="52" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="32" y="39" font-family="monospace" font-size="12" fill="#334155">GET /placements  ·  Pages/Placements/Index.vue</text>
+  <text x="808" y="39" text-anchor="end" font-size="11" fill="#64748b">Auth: Admin</text>
+
+  <!-- Sidebar -->
+  <rect x="17" y="53" width="168" height="390" fill="#f8fafc"/>
+  <line x1="185" y1="53" x2="185" y2="443" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="34" y="84" font-size="14" font-weight="bold" fill="#0f172a">Sistem Gudang</text>
+  <text x="42" y="122" font-size="13" fill="#475569">Master Barang</text>
+  <text x="42" y="156" font-size="13" fill="#475569">Master Lokasi</text>
+  <rect x="28" y="170" width="144" height="32" rx="6" fill="#e0f2fe"/>
+  <text x="42" y="190" font-size="13" font-weight="bold" fill="#1d4ed8">Penempatan</text>
+
+  <!-- Main -->
+  <text x="210" y="92" font-size="20" font-weight="bold" fill="#0f172a">Penempatan Barang</text>
+  <rect x="634" y="68" width="166" height="34" rx="6" fill="#0f172a"/>
+  <text x="717" y="90" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">+ Tempatkan Barang</text>
+
+  <!-- Card Location 1 -->
+  <rect x="210" y="120" width="590" height="128" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="228" y="146" font-size="14" font-weight="bold" fill="#0f172a">RAK-A1 — Rak Depan Kiri</text>
+  <text x="782" y="146" text-anchor="end" font-size="12" fill="#2563eb">&lt;Link&gt; Detail Lokasi</text>
+  <line x1="228" y1="158" x2="782" y2="158" stroke="#e2e8f0"/>
+  <text x="228" y="184" font-family="monospace" font-size="12" fill="#334155">BRG-001</text>
+  <text x="318" y="184" font-size="13" fill="#0f172a">Kardus Besar</text>
+  <text x="782" y="184" text-anchor="end" font-family="monospace" font-weight="bold" fill="#0f172a">50 pcs</text>
+  <text x="228" y="216" font-family="monospace" font-size="12" fill="#334155">BRG-002</text>
+  <text x="318" y="216" font-size="13" fill="#0f172a">Lakban Bening</text>
+  <text x="782" y="216" text-anchor="end" font-family="monospace" font-weight="bold" fill="#0f172a">20 roll</text>
+
+  <!-- Card Location 2 -->
+  <rect x="210" y="264" width="590" height="100" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="228" y="290" font-size="14" font-weight="bold" fill="#0f172a">RAK-B2 — Rak Belakang</text>
+  <text x="782" y="290" text-anchor="end" font-size="12" fill="#2563eb">&lt;Link&gt; Detail Lokasi</text>
+  <line x1="228" y1="302" x2="782" y2="302" stroke="#e2e8f0"/>
+  <text x="228" y="330" font-family="monospace" font-size="12" fill="#334155">BRG-003</text>
+  <text x="318" y="330" font-size="13" fill="#0f172a">Bubble Wrap</text>
+  <text x="782" y="330" text-anchor="end" font-family="monospace" font-weight="bold" fill="#0f172a">15 meter</text>
+
+  <text x="210" y="400" font-size="12" fill="#64748b">• Menampilkan komposisi stok barang per lokasi dari relasi many-to-many item_stocks.</text>
+</svg>

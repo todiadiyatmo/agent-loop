@@ -12,7 +12,7 @@
 # atau hasil gagal yang belum dicatat.
 set -euo pipefail
 
-SKILLS=(alp-plan alp-execute alp-review alp-job)
+SKILLS=(alp-plan alp-prepare alp-execute alp-review alp-job)
 HARNESSES=(claude codex opencode dsh agy)
 ALP_HOME="$HOME/.agent-loop"
 INSTALLS="$ALP_HOME/installs"   # ditulis install.sh: harness<TAB>folder skill
