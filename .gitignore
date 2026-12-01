@@ -1,0 +1,5 @@
+tmp/
+# tmp-agent — hide agent files from client repo
+/AGENTS.md
+/CLAUDE.md
+/docs/
