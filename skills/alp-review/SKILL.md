@@ -32,10 +32,12 @@ sebutkan sesi yang tersedia di `./tmp/` dan berhenti.
 1. tabel `## Review` di `status.md` — menambah baris baru;
 2. file `review-{N}.md` baru di folder sesi.
 
-Ditambah satu entri di `memory.md` (append-only) sebagai ringkasan putaran.
+`memory.md` hanya **dibaca**. Ringkasan putaran disampaikan di respons
+(bagian 7), tidak ditulis ke file mana pun.
 
 Yang **tidak pernah** disentuh: kode, test, konfigurasi, PRD, `task-{N}.md`,
-`manifest.md`, tabel Task di `status.md`, dan baris Review yang sudah ada. Tidak
+`manifest.md`, `memory.md`, tabel Task di `status.md`, dan baris Review yang
+sudah ada. Tidak
 ada commit. Kalau sebuah perbaikan terlihat sepele, tetap tulis sebagai temuan —
 memperbaikinya adalah tugas `alp-execute`.
 
@@ -143,16 +145,9 @@ berasal dari full suite yang merah.
 
 ## 7. Ringkasan putaran
 
-Tambahkan ke `memory.md`:
-
-```markdown
-## [Review - {YYYY-MM-DD HH:MM}]
-- Commit diperiksa: {jumlah} ({sha pertama}..{sha terakhir})
-- Temuan baru: {jumlah} — review-{a}..review-{b}
-- Diperiksa tanpa temuan: {task / criteria yang lolos}
-```
-
-Lalu tampilkan hasil akhir:
+Ringkasan putaran hanya di respons — tidak ditulis ke `memory.md` atau file
+lain. Sebutkan commit yang diperiksa, task / criteria yang lolos tanpa temuan,
+lalu hasil akhirnya:
 
 ```text
 Review vibrant-oak-42: 2 temuan baru
@@ -182,7 +177,8 @@ Tanpa temuan baru, tentukan dari `status.md`:
 
 ## 8. Larangan
 
-- Tidak pernah mengubah kode, test, PRD, task, atau baris Review yang sudah ada.
+- Tidak pernah mengubah kode, test, PRD, task, `manifest.md`, `memory.md`, atau
+  baris Review yang sudah ada.
 - Tidak pernah commit, push, stash, atau checkout.
 - Tidak pernah menulis temuan tanpa `file:line` yang sudah dibuka dan dicek.
 - Tidak pernah menulis ulang temuan yang sudah ada sebagai temuan baru.

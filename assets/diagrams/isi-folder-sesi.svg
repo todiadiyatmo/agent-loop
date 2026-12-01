@@ -55,7 +55,7 @@
 
     <text x="420" y="257" fill="#1d4ed8" font-weight="bold">tulis</text>
     <text x="590" y="257" fill="#15803d" font-weight="bold">tambah entri</text>
-    <text x="760" y="257" fill="#15803d" font-weight="bold">tambah entri</text>
+    <text x="760" y="257" fill="#64748b">baca</text>
 
     <text x="420" y="303" fill="#1d4ed8" font-weight="bold">tulis</text>
     <text x="590" y="303" fill="#15803d" font-weight="bold">centang acceptance</text>
