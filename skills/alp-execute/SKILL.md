@@ -59,8 +59,14 @@ Berhenti di aturan pertama yang menghasilkan unit:
 Unit `blocked` **tidak pernah** dipilih otomatis. Hanya developer yang
 membukanya kembali (mengubah statusnya menjadi `todo`).
 
-Mode `task-3`: lewati aturan di atas; kerjakan task 3 kalau `depends`-nya
-`done`, kalau belum sebutkan yang kurang dan berhenti.
+Mode `task-3`: lewati urutan di atas, tetapi **status task 3 tetap menentukan**:
+
+| Status task 3 | Tindakan |
+|---|---|
+| `done` | laporkan "sudah selesai" beserta SHA di kolom `commit`; tidak ada perubahan file, status, atau commit |
+| `blocked` | laporkan blocker dari entri `BLOCKED` terakhir di `memory.md`; tidak ada perubahan. Developer membukanya dengan mengubah status menjadi `todo` |
+| `in-progress` | lanjutkan dari yang sudah tercatat di `memory.md` dan ada di working tree; jangan mengulang pekerjaan yang sudah ada |
+| `todo` | kerjakan kalau semua `depends`-nya `done`; kalau belum, sebutkan yang kurang dan berhenti tanpa mengubah apa pun |
 
 ## 4. Siklus satu unit
 
