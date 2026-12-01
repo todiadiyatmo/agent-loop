@@ -135,6 +135,7 @@ log_file()  { printf '%s/%s.log'  "$LOG_DIR" "$1"; }
 pid_file()  { printf '%s/%s.pid'  "$LOG_DIR" "$1"; }
 exit_file() { printf '%s/%s.exit' "$LOG_DIR" "$1"; }
 meta_file() { printf '%s/%s.meta' "$LOG_DIR" "$1"; }
+start_file() { printf '%s/%s.start' "$LOG_DIR" "$1"; }
 
 job_known() {
   [ -f "$(meta_file "$1")" ] || [ -f "$(log_file "$1")" ] || [ -f "$(pid_file "$1")" ]
@@ -150,13 +151,38 @@ job_pid() {
   printf '%s' "$value"
 }
 
+# Satu field proses: `state` (huruf status, Z = zombie) atau `start` (waktu
+# mulai proses). Linux: /proc/{pid}/stat — teks sesudah ") " terakhir dimulai
+# dari field 3 (state); starttime adalah field 22, yaitu kolom ke-20 di sana.
+# Sistem tanpa /proc: ps.
+proc_field() {
+  if [ -r "/proc/$1/stat" ]; then
+    sed -e 's/^.*) //' "/proc/$1/stat" 2>/dev/null \
+      | awk -v f="$2" '{ if (f == "state") print $1; else print $20 }'
+  else
+    case "$2" in
+      state) ps -o stat= -p "$1" 2>/dev/null | tr -d ' ' ;;
+      start) ps -o lstart= -p "$1" 2>/dev/null ;;
+    esac
+  fi
+}
+
+# Job hidup = belum punya hasil terminal, pid-nya ada, bukan zombie, DAN proses
+# itu masih proses yang sama dengan yang dicatat `run` (waktu mulainya cocok).
+# Nomor PID saja tidak cukup: setelah job berakhir nomor itu bisa dipakai
+# proses lain, dan proses itu tidak boleh dianggap — apalagi disinyal — sebagai
+# job. Tanpa catatan identitas, job tidak bisa dibuktikan hidup.
 job_alive() {
+  [ ! -f "$(exit_file "$1")" ] || return 1
   pid="$(job_pid "$1")" || return 1
-  kill -0 "$pid" 2>/dev/null
+  kill -0 "$pid" 2>/dev/null || return 1
+  case "$(proc_field "$pid" state)" in Z*|'') return 1 ;; esac
+  [ -s "$(start_file "$1")" ] || return 1
+  [ "$(proc_field "$pid" start)" = "$(cat "$(start_file "$1")" 2>/dev/null)" ]
 }
 
 remove_job_files() {
-  rm -f "$(log_file "$1")" "$(pid_file "$1")" "$(exit_file "$1")" "$(meta_file "$1")"
+  rm -f "$(log_file "$1")" "$(pid_file "$1")" "$(exit_file "$1")" "$(meta_file "$1")" "$(start_file "$1")"
 }
 
 # Nilai satu field dari .meta. JSON-nya ditulis skrip ini sendiri, satu baris,
@@ -389,6 +415,12 @@ if os.fork() == 0:
   done
 
   pid="$(job_pid "$id" 2>/dev/null || printf '?')"
+  # Identitas proses dicatat sekali, saat pid baru saja lahir: ini yang nanti
+  # membedakan job ini dari proses lain yang kebetulan mendapat nomor sama.
+  if [ "$pid" != "?" ]; then
+    proc_field "$pid" start > "$(start_file "$id")" 2>/dev/null || true
+    chmod 600 "$(start_file "$id")" 2>/dev/null || true
+  fi
   printf '%s  pid %s  log %s\n' "$id" "$pid" "$(tildify "$logf")"
 }
 

@@ -137,6 +137,18 @@ echo korban > "$SB/.agent-loop/korban.log"
 exp 64 "$J" clean ../korban
 exp 64 "$J" status sub/korban
 check "id berkomponen path tidak menyentuh berkas di luar log" test -f "$SB/.agent-loop/korban.log"
+# PID yang dipakai ulang proses lain: catatan job menunjuk ke proses uji milik
+# test ini, dengan identitas yang tidak cocok. kill tidak boleh menyinyalnya.
+sleep 300 & ASING=$!
+printf '{"id":"smoke-asing","session":"smoke","task":"t","command":"x","cwd":"/","harness":"x","started":1}\n' \
+  > "$SB/.agent-loop/log/smoke-asing.meta"
+echo "$ASING" > "$SB/.agent-loop/log/smoke-asing.pid"
+echo "bukan-identitas-ini" > "$SB/.agent-loop/log/smoke-asing.start"
+exp 0 "$J" kill smoke-asing
+check "PID milik proses lain tidak disinyal" kill -0 "$ASING"
+exp 4 "$J" status smoke-asing
+exp 0 "$J" clean smoke-asing
+kill "$ASING" 2>/dev/null; wait "$ASING" 2>/dev/null
 
 # ---------------------------------------------------------------------------
 section "uninstall"
