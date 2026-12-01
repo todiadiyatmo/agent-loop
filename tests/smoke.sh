@@ -3,19 +3,39 @@
 # lalu periksa hasilnya. Tidak pernah menyentuh HOME asli.
 #
 #   bash tests/smoke.sh
-#   SMOKE_HOME=/path/lain bash tests/smoke.sh
+#   SMOKE_HOME=tmp/smoke-lain bash tests/smoke.sh
 #
-# Default sandbox: ./tmp/smoke-home (tmp/ di-gitignore). Dibersihkan saat lulus,
-# disisakan saat gagal supaya bisa diperiksa.
+# Setiap run membuat sandbox BARU miliknya sendiri, `run.XXXXXX`, di dalam
+# folder induk ./tmp/smoke-home (tmp/ di-gitignore). SMOKE_HOME hanya mengganti
+# folder induk itu, dan hanya boleh menunjuk — secara fisik, setelah symlink
+# diurai — ke dalam ./tmp/ repo ini. Isi folder induk tidak pernah dihapus;
+# cleanup hanya menghapus sandbox run ini (saat lulus), dan menyisakannya saat
+# gagal supaya bisa diperiksa. Dua run bersamaan tidak saling menyentuh.
 set -uo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SB="${SMOKE_HOME:-$ROOT/tmp/smoke-home}"
+ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REAL_HOME="$HOME"
+PARENT="${SMOKE_HOME:-$ROOT/tmp/smoke-home}"
+case "$PARENT" in /*) ;; *) PARENT="$ROOT/$PARENT" ;; esac
 
-case "$SB" in
-  ""|"/"|"$REAL_HOME"|"$REAL_HOME/") echo "✗ SMOKE_HOME tidak aman: '$SB'" >&2; exit 64 ;;
+mkdir -p "$ROOT/tmp"
+# Urai path fisik folder induk tanpa membuatnya dulu: naik sampai menemukan
+# leluhur yang ada, urai leluhur itu dengan `cd -P`, lalu sambungkan sisanya.
+physical() {
+  local p="$1" rest=""
+  while [ ! -d "$p" ]; do
+    case "$(basename "$p")" in ..|.) echo ""; return ;; esac
+    rest="/$(basename "$p")$rest"; p="$(dirname "$p")"
+  done
+  printf '%s%s' "$(cd -P "$p" && pwd)" "$rest"
+}
+PARENT_PHYS="$(physical "$PARENT")"
+case "$PARENT_PHYS" in
+  "$ROOT/tmp/"?*) ;;
+  *) echo "✗ SMOKE_HOME harus berada di dalam $ROOT/tmp/ (dapat: '$PARENT')" >&2; exit 64 ;;
 esac
+mkdir -p "$PARENT_PHYS"
+SB="$(mktemp -d "$PARENT_PHYS/run.XXXXXX")" || { echo "✗ gagal membuat sandbox" >&2; exit 1; }
 
 export HOME="$SB"
 unset CODEX_HOME DSH_HOME AGY_CONFIG_DIR
@@ -32,7 +52,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-rm -rf "$SB"
 mkdir -p "$SB/.claude" "$SB/.codex" "$SB/.config/opencode" "$SB/.dsh"
 mkdir -p "$SB/.claude/skills/skill-lain" && echo "jangan dihapus" > "$SB/.claude/skills/skill-lain/SKILL.md"
 
