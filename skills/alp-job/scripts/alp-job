@@ -374,8 +374,13 @@ cmd_run() {
 
   : > "$logf"
   chmod 600 "$logf"
-  printf '{"id":"%s","session":"%s","task":"%s","command":"%s","cwd":"%s","harness":"%s","started":%s}\n' \
+  # Token peluncuran: wrapper hanya menjalankan workload kalau .meta masih
+  # memuat token miliknya. Run pengganti menulis .meta baru dengan token lain,
+  # sehingga wrapper yang peluncurannya sudah digantikan berhenti sendiri.
+  token="$$-$(now)"
+  printf '{"id":"%s","token":"%s","session":"%s","task":"%s","command":"%s","cwd":"%s","harness":"%s","started":%s}\n' \
     "$(json_escape "$id")" \
+    "$token" \
     "$(json_escape "$session")" \
     "$(json_escape "$task")" \
     "$(json_escape "$command_text")" \
@@ -406,8 +411,23 @@ cmd_run() {
   # (`$(tail -c 1)` menghapus newline penutup, jadi hasilnya kosong tepat ketika
   # log sudah berakhir dengan newline).
   job_wrapper='
-      pidf=$1; exitf=$2; logf=$3; wd=$4; shift 4
-      printf "%s\n" "$$" > "$pidf"
+      pidf=$1; exitf=$2; logf=$3; wd=$4; metaf=$5; token=$6; startf=$7; shift 7
+      if ! grep -q "\"token\":\"$token\"" "$metaf" 2>/dev/null; then
+        printf "alp-job: peluncuran ini sudah digantikan run lain; workload tidak dijalankan\n" >&2
+        exit 125
+      fi
+      # Identitas dipublikasikan oleh wrapper sendiri, SEBELUM workload jalan:
+      # launcher yang terputus di tengah jalan tidak bisa lagi meninggalkan
+      # workload hidup tanpa identitas. Urutannya .start lalu .pid, masing-masing
+      # atomik (tulis .part lalu mv), jadi pid yang terlihat selalu sudah
+      # punya identitas.
+      if [ -r "/proc/$$/stat" ]; then
+        st=$(sed -e "s/^.*) //" "/proc/$$/stat" | awk "{ print \$20 }")
+      else
+        st=$(ps -o lstart= -p "$$")
+      fi
+      printf "%s\n" "$st" > "$startf.part" && mv "$startf.part" "$startf"
+      printf "%s\n" "$$" > "$pidf.part" && mv "$pidf.part" "$pidf"
       if cd "$wd" 2>/dev/null; then
         "$@"
         rc=$?
@@ -425,7 +445,7 @@ cmd_run() {
   if command -v setsid > /dev/null 2>&1; then
     # `-f` memaksa setsid mem-fork sendiri, jadi prosesnya lahir dari setsid
     # (disposisi sinyal default) dan bukan dari `&` milik shell ini.
-    setsid -f sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$@" \
+    setsid -f sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$(meta_file "$id")" "$token" "$(start_file "$id")" "$@" \
       > "$logf" 2>&1 < /dev/null
   elif command -v perl > /dev/null 2>&1; then
     # macOS dan sistem tanpa util-linux tidak punya setsid; perl selalu ada di
@@ -436,7 +456,7 @@ cmd_run() {
       exit 0 if fork;
       POSIX::setsid();
       exec @ARGV or exit 127;
-    ' sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$@" \
+    ' sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$(meta_file "$id")" "$token" "$(start_file "$id")" "$@" \
       > "$logf" 2>&1 < /dev/null
   elif command -v python3 > /dev/null 2>&1; then
     python3 -c '
@@ -444,14 +464,14 @@ import os, sys
 if os.fork() == 0:
     os.setsid()
     os.execvp(sys.argv[1], sys.argv[1:])
-' sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$@" \
+' sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$(meta_file "$id")" "$token" "$(start_file "$id")" "$@" \
       > "$logf" 2>&1 < /dev/null
   else
     # Jalan terakhir. Job control menaruh perintah latar di grupnya sendiri dan
     # membatalkan aturan pengabaian sinyal di atas — tetapi hanya pada shell
     # yang bisa menyalakannya tanpa TTY (`/bin/sh` macOS bisa; dash tidak).
     set -m 2>/dev/null || true
-    nohup sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$@" \
+    nohup sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$(meta_file "$id")" "$token" "$(start_file "$id")" "$@" \
       > "$logf" 2>&1 < /dev/null &
     set +m 2>/dev/null || true
   fi
@@ -466,12 +486,6 @@ if os.fork() == 0:
   done
 
   pid="$(job_pid "$id" 2>/dev/null || printf '?')"
-  # Identitas proses dicatat sekali, saat pid baru saja lahir: ini yang nanti
-  # membedakan job ini dari proses lain yang kebetulan mendapat nomor sama.
-  if [ "$pid" != "?" ]; then
-    proc_field "$pid" start > "$(start_file "$id")" 2>/dev/null || true
-    chmod 600 "$(start_file "$id")" 2>/dev/null || true
-  fi
   printf '%s  pid %s  log %s\n' "$id" "$pid" "$(tildify "$logf")"
 }
 
