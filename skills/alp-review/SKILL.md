@@ -12,7 +12,9 @@ apa yang sudah dikerjakan `alp-execute`, membandingkannya dengan PRD dan task,
 lalu menuliskan setiap selisih sebagai **baris review**. Baris review itu
 dikerjakan `alp-execute` pada putaran berikutnya — lebih dulu daripada task.
 
-Loop selesai ketika sebuah review tidak lagi menghasilkan baris baru.
+Loop selesai ketika semua task dan baris review sudah `done` **dan** sebuah
+review tidak lagi menghasilkan baris baru. Nol temuan pada sesi yang belum
+tuntas hanya berarti pekerjaan yang sudah ada bersih — bukan selesai.
 
 ## 1. Pemanggilan
 
@@ -63,7 +65,11 @@ apa pun yang mengubah file di repo.
 
 ## 4. Apa yang dicari
 
-Periksa, per task yang `done` dan per acceptance criteria PRD:
+**Cakupan = task yang `done` saja.** Periksa setiap task `done` terhadap
+`## Acceptance`-nya sendiri, dan acceptance criteria PRD yang **sudah menjadi
+tanggungan** task-task `done` itu. Criteria PRD yang baru akan dikerjakan task
+berstatus `todo`, `in-progress`, atau `blocked` belum waktunya diperiksa —
+review setelah task 1 dari 3 hanya menilai task 1.
 
 | Jenis | Contoh |
 |---|---|
@@ -79,6 +85,9 @@ Bukan temuan:
 - selera gaya yang tidak melanggar konvensi project;
 - penyimpangan dari PRD yang **sudah dicatat dengan alasan** di `memory.md`;
 - hal di luar scope PRD;
+- acceptance yang menjadi tanggungan task yang belum `done` — itu jadwal, bukan
+  kekurangan; gunakan `asal: prd` hanya untuk criteria yang tidak dicakup task
+  mana pun;
 - temuan yang sama dengan `review-{N}.md` lama yang masih `todo`.
 
 ## 5. Aturan bukti
@@ -153,11 +162,23 @@ Review vibrant-oak-42: 2 temuan baru
 Berikutnya: alp-execute vibrant-oak-42 all
 ```
 
-Tanpa temuan baru:
+Tanpa temuan baru, tentukan dari `status.md`:
 
-```text
-Review vibrant-oak-42: 0 temuan baru — loop selesai.
-```
+- **Masih ada task atau baris review `todo` / `in-progress`** → belum selesai:
+
+  ```text
+  Review vibrant-oak-42: 0 temuan baru pada task-1 (cakupan: 1/3 task done)
+  Berikutnya: alp-execute vibrant-oak-42
+  ```
+
+- **Yang tersisa hanya baris `blocked`** → sebutkan blocker-nya (dari entri
+  `BLOCKED` terakhir di `memory.md`) dan siapa yang harus memutuskan; bukan
+  "selesai".
+- **Semua task dan baris review `done`** → baru:
+
+  ```text
+  Review vibrant-oak-42: 0 temuan baru, semua task dan review done — loop selesai.
+  ```
 
 ## 8. Larangan
 

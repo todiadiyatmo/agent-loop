@@ -99,7 +99,8 @@ Tidak ada runner otomatis, dan memang sengaja. Loop-nya hanya ini:
 
 1. `alp-execute {id} all`
 2. `alp-review {id}`
-3. Ada baris review baru? Kembali ke 1. Tidak ada? Selesai.
+3. Ada baris review baru, atau masih ada task/review yang belum `done`? Kembali
+   ke 1. Semua `done` dan review tidak menemukan apa-apa lagi? Selesai.
 
 `alp-execute` selalu mengerjakan baris review yang `todo` sebelum task, jadi
 langkah 1 yang sama memperbaiki temuan putaran sebelumnya. Tiap putaran

@@ -239,8 +239,8 @@ Setelah setiap unit:
 - Tanpa modifier: tanya apakah lanjut ke unit berikutnya.
 - `all`: langsung lanjut tanpa bertanya.
 - Semua unit `done`: laporkan hasil full suite (bila ada), lalu sarankan
-  `alp-review {session-id}`. Loop selesai ketika review tidak lagi menghasilkan
-  baris baru.
+  `alp-review {session-id}`. Loop selesai ketika semua task dan
+  review `done` dan review berikutnya tidak lagi menghasilkan baris baru.
 
 ## 10. Larangan
 
