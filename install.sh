@@ -20,6 +20,10 @@ SKILLS=(alp-plan alp-execute alp-review alp-job)
 HARNESSES=(claude codex opencode dsh agy)
 MARKER_PREFIX="alp:harness-"
 ALP_HOME="$HOME/.agent-loop"
+# Catatan instalasi: satu baris `harness<TAB>folder skill` per lokasi yang
+# pernah dipasang. uninstall.sh membacanya, jadi root khusus (CODEX_HOME, dst.)
+# tetap dikenali walau variabelnya tidak diekspor saat uninstall.
+INSTALLS="$ALP_HOME/installs"
 
 usage() {
   cat <<'EOF'
@@ -124,6 +128,11 @@ install_harness() {
     for skill in "${SKILLS[@]}"; do
       cp "$SRC_DIR/skills-overlay/opencode/command/$skill.md" "$root/command/$skill.md"
     done
+  fi
+  mkdir -p "$ALP_HOME"
+  touch "$INSTALLS"
+  if ! grep -qxF "$harness	$dest" "$INSTALLS"; then
+    printf '%s\t%s\n' "$harness" "$dest" >> "$INSTALLS"
   fi
   echo "✓ $harness: ${#SKILLS[@]} skill → $dest"
 }
