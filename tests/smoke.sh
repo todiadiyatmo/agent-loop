@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# tests/smoke.sh — pasang agent-loop ke HOME sandbox di dalam folder repo ini,
+# lalu periksa hasilnya. Tidak pernah menyentuh HOME asli.
+#
+#   bash tests/smoke.sh
+#   SMOKE_HOME=/path/lain bash tests/smoke.sh
+#
+# Default sandbox: ./tmp/smoke-home (tmp/ di-gitignore). Dibersihkan saat lulus,
+# disisakan saat gagal supaya bisa diperiksa.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SB="${SMOKE_HOME:-$ROOT/tmp/smoke-home}"
+REAL_HOME="$HOME"
+
+case "$SB" in
+  ""|"/"|"$REAL_HOME"|"$REAL_HOME/") echo "✗ SMOKE_HOME tidak aman: '$SB'" >&2; exit 64 ;;
+esac
+
+export HOME="$SB"
+unset CODEX_HOME DSH_HOME AGY_CONFIG_DIR
+SKILLS=(alp-plan alp-execute alp-review alp-job)
+
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); printf '  ok    %s\n' "$1"; }
+bad() { fail=$((fail + 1)); printf '  GAGAL %s\n' "$1"; }
+check() { local msg="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$msg"; else bad "$msg"; fi; }
+section() { printf '\n== %s\n' "$1"; }
+
+cleanup() {
+  if [ "$fail" -eq 0 ]; then rm -rf "$SB"; else echo "sandbox disisakan: $SB"; fi
+}
+trap cleanup EXIT
+
+rm -rf "$SB"
+mkdir -p "$SB/.claude" "$SB/.codex" "$SB/.config/opencode" "$SB/.dsh"
+mkdir -p "$SB/.claude/skills/skill-lain" && echo "jangan dihapus" > "$SB/.claude/skills/skill-lain/SKILL.md"
+
+skills_dir() {
+  case "$1" in
+    claude) echo "$SB/.claude/skills" ;; codex) echo "$SB/.codex/skills" ;;
+    opencode) echo "$SB/.config/opencode/skills" ;; dsh) echo "$SB/.dsh/skills" ;;
+    agy) echo "$SB/.gemini/config/skills" ;;
+  esac
+}
+
+# ---------------------------------------------------------------------------
+section "install tanpa flag (agy tidak terdeteksi)"
+out="$(bash "$ROOT/install.sh" 2>&1)"; rc=$?
+check "install.sh exit 0" test "$rc" -eq 0
+check "agy tidak dibuat" test ! -e "$SB/.gemini"
+
+section "install --agy tanpa root config"
+out="$(bash "$ROOT/install.sh" --agy 2>&1)"; rc=$?
+check "exit 0" test "$rc" -eq 0
+check "mencetak peringatan" grep -q "dilewati" <<<"$out"
+check "folder agy tetap tidak dibuat" test ! -e "$SB/.gemini"
+
+section "install --agy dengan root config"
+mkdir -p "$SB/.gemini/config"
+check "install.sh --agy exit 0" bash "$ROOT/install.sh" --agy
+check "install ulang (idempoten) exit 0" bash "$ROOT/install.sh"
+
+# ---------------------------------------------------------------------------
+section "empat skill per harness, tanpa marker tersisa"
+for h in claude codex opencode dsh agy; do
+  d="$(skills_dir "$h")"
+  for s in "${SKILLS[@]}"; do
+    check "$h/$s/SKILL.md ada" test -s "$d/$s/SKILL.md"
+  done
+  check "$h: tidak ada 'alp:harness-'" bash -c "! grep -rq 'alp:harness-' '$d'"
+  check "$h: frontmatter utuh" bash -c "head -1 '$d/alp-plan/SKILL.md' | grep -qx -- '---'"
+done
+check "opencode: 4 command alp-*.md" bash -c "[ \$(ls '$SB/.config/opencode/command'/alp-*.md | wc -l) -eq 4 ]"
+check "skill lain tidak tersentuh" grep -q "jangan dihapus" "$SB/.claude/skills/skill-lain/SKILL.md"
+
+section "isi overlay tersisip"
+check "claude alp-job: timeout: 600000"    grep -q "timeout: 600000"    "$(skills_dir claude)/alp-job/SKILL.md"
+check "codex alp-job: timeout_ms: 320000"  grep -q "timeout_ms: 320000" "$(skills_dir codex)/alp-job/SKILL.md"
+check "opencode alp-job: timeout: 320000"  grep -q "timeout: 320000"    "$(skills_dir opencode)/alp-job/SKILL.md"
+check "dsh alp-job: timeoutMs: 320000"     grep -q "timeoutMs: 320000"  "$(skills_dir dsh)/alp-job/SKILL.md"
+check "agy alp-job: run_command"           grep -q "run_command"        "$(skills_dir agy)/alp-job/SKILL.md"
+for s in "${SKILLS[@]}"; do
+  f="$(skills_dir dsh)/$s/SKILL.md"
+  check "dsh $s: header DSH" grep -q "Harness: DeepSeek Harness (DSH)" "$f"
+  check "dsh $s: footer DSH" grep -q "Harness: DSH — aturan yang menang" "$f"
+  check "dsh $s: header sebelum H1, footer di akhir" bash -c "
+    h=\$(grep -n 'Harness: DeepSeek Harness (DSH)' '$f' | head -1 | cut -d: -f1)
+    t=\$(grep -n '^# ' '$f' | head -1 | cut -d: -f1)
+    [ \"\$h\" -lt \"\$t\" ] && tail -n 3 '$f' | grep -q 'ya/tidak\|polos'"
+done
+check "claude alp-plan tanpa overlay = kanonik tanpa marker" bash -c "
+  diff <(grep -v 'alp:harness-' '$ROOT/skills/alp-plan/SKILL.md' | cat -s | sed -e :a -e '/^\n*\$/{\$d;N;ba' -e '}') \
+       <(cat -s '$(skills_dir claude)/alp-plan/SKILL.md')"
+
+# ---------------------------------------------------------------------------
+section "CLI alp-job terpasang — kontrak exit code"
+J="$SB/.agent-loop/bin/alp-job"
+check "CLI executable" test -x "$J"
+exp() { local want="$1"; shift; "$@" >/dev/null 2>&1; local got=$?
+        if [ "$got" -eq "$want" ]; then ok "exit $want: ${*:2}"; else bad "exit $want (dapat $got): ${*:2}"; fi; }
+exp 0  "$J" run --session smoke --task ok -- true
+exp 0  "$J" wait smoke-ok-true --every 1
+exp 0  "$J" run --session smoke --task bad -- false
+exp 1  "$J" wait smoke-bad-false --every 1
+exp 0  "$J" clean smoke-bad-false
+exp 2  "$J" wait id-tidak-ada
+exp 64 "$J" run --task tanpa-session -- true
+exp 0  "$J" run --session smoke --task slow -- sleep 3
+exp 3  "$J" run --session smoke --task slow -- sleep 3
+exp 75 "$J" wait smoke-slow-sleep-3 --timeout 1 --every 1
+exp 0  "$J" wait smoke-slow-sleep-3 --every 1
+exp 0  "$J" run --session smoke --task kil -- sleep 30
+exp 0  "$J" kill smoke-kil-sleep-30
+exp 4  "$J" wait smoke-kil-sleep-30
+check "log di \$HOME/.agent-loop/log" test -f "$SB/.agent-loop/log/smoke-kil-sleep-30.meta"
+
+# ---------------------------------------------------------------------------
+section "uninstall"
+check "uninstall.sh exit 0" bash "$ROOT/uninstall.sh"
+for h in claude codex opencode dsh agy; do
+  check "$h: alp-* hilang" bash -c "! ls -d '$(skills_dir "$h")'/alp-* 2>/dev/null | grep -q ."
+done
+check "opencode: command alp-* hilang" bash -c "! ls '$SB/.config/opencode/command'/alp-*.md 2>/dev/null | grep -q ."
+check "skill lain masih ada" test -f "$SB/.claude/skills/skill-lain/SKILL.md"
+check "~/.agent-loop/bin hilang" test ! -e "$SB/.agent-loop/bin"
+check "~/.agent-loop/log tetap (berisi job)" test -f "$SB/.agent-loop/log/smoke-kil-sleep-30.meta"
+
+# ---------------------------------------------------------------------------
+section "repo"
+check "tidak ada folder docs/" test ! -e "$ROOT/docs"
+check "SKILL.md kanonik <= 400 baris" bash -c "for f in '$ROOT'/skills/*/SKILL.md; do [ \$(wc -l < \"\$f\") -le 400 ] || exit 1; done"
+check "HOME asli tidak tersentuh" test ! -e "$REAL_HOME/.agent-loop/log/smoke-ok-true.meta"
+
+printf '\n%d ok, %d gagal\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]
