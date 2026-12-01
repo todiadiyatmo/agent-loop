@@ -39,6 +39,9 @@ Urutan baca, sebelum memilih unit:
 5. `git status --porcelain` dan `git log --oneline` — apa yang sudah di-commit,
    apa yang masih berubah di working tree. File berubah yang bukan milik unit
    mana pun adalah pekerjaan developer: **biarkan, jangan pernah di-stage**.
+   Catat dua daftar ini sebelum unit mulai, karena bagian 5 memakainya:
+   - **sudah di-stage**: `git diff --cached --name-only`;
+   - **sudah berubah**: semua path di `git status --porcelain`.
 
 ## 3. Memilih unit berikutnya
 
@@ -109,18 +112,32 @@ Lalu:
 ## 5. Commit
 
 - **Satu unit = tepat satu commit.** Jangan gabungkan dua unit.
-- Stage **hanya** file yang dibuat, diubah, atau dihapus unit ini, dengan path
-  eksplisit:
+- Commit **hanya** file yang dibuat, diubah, atau dihapus unit ini, dengan path
+  eksplisit — baik di `git add` maupun di `git commit`:
 
   ```bash
-  git add src/export/csv.ts tests/export/csv.test.ts
-  git commit -m "{session-id} task-{N}: {judul}"
+  git add -- src/export/csv.ts tests/export/csv.test.ts
+  git commit -m "{session-id} task-{N}: {judul}" -- src/export/csv.ts tests/export/csv.test.ts
   ```
 
-  Baris review: `git commit -m "{session-id} review-{N}: {judul}"`. `{judul}`
+  `git commit -- {path}` hanya mengambil path yang disebut. File lain yang
+  sudah di-stage developer sebelum unit ini mulai tetap di index, tidak ikut
+  commit, dan tidak di-unstage.
+- **File yang sudah berubah sebelum unit mulai** (daftar dari bagian 2) dan
+  juga harus disentuh unit ini: perubahannya bercampur dengan pekerjaan
+  developer, dan commit path itu akan membawa keduanya. Jangan commit campuran
+  dan jangan membuang perubahan developer. Tandai unit `blocked` (bagian 8)
+  dengan kebutuhan: developer meng-commit pekerjaannya sendiri dulu, lalu unit
+  ini dilanjutkan.
+- **Periksa sesudah commit**: `git show --name-only --format= HEAD` harus sama
+  persis dengan daftar file unit. Kalau ada file lain, laporkan sebagai
+  kegagalan unit — jangan `reset` atau `revert` sendiri; developer yang
+  memutuskan.
+
+  Baris review: `git commit -m "{session-id} review-{N}: {judul}" -- {path…}`. `{judul}`
   diambil persis dari `status.md` (untuk review: dari judul `review-{N}.md`).
-- **Tidak pernah** `git add .` atau `git add -A` — itu menyapu pekerjaan
-  developer yang belum di-commit.
+- **Tidak pernah** `git add .`, `git add -A`, atau `git commit` tanpa path —
+  itu menyapu pekerjaan developer yang belum di-commit atau sudah di-stage.
 - **Tidak pernah** `git push`, membuat atau pindah branch, `rebase`, `reset`,
   `stash`, `checkout`/`restore` pada file. Push adalah keputusan developer.
 - File sesi di `./tmp/` di-gitignore dan tidak pernah ikut commit.
@@ -164,6 +181,8 @@ kalau:
 
 - butuh keputusan yang bukan milik agent (biaya, akses, kredensial, kebijakan
   produk), **atau**
+- harus mengubah file yang sudah berisi perubahan developer sebelum unit mulai
+  (bagian 5), **atau**
 - sudah tiga kali dicoba dengan pendekatan berbeda dan tetap gagal.
 
 Mencoba ulang dengan cara yang sama bukan percobaan baru. Kalau kamu tidak bisa
