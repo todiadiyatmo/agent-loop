@@ -1,0 +1,643 @@
+#!/bin/sh
+# alp-job — perintah yang lama, dijalankan lepas dan ditunggu di foreground.
+#
+# Satu kelas perintah yang selalu lepas dari kendali agent: yang berjalan
+# menit-menitan (E2E, full suite, build panjang). Pid-nya hilang bersama output
+# tool yang tergulung, notifikasi selesainya bisa tidak pernah sampai, dan run
+# kedua yang dijalankan di sebelahnya merusak keduanya. `alp-job` menutup
+# ketiganya dengan satu kode yang sama di semua harness:
+#
+#   run    proses lepas (setsid), stdout+stderr ke ~/.agent-loop/log/{id}.log,
+#          pid ke {id}.pid, kembali dalam milidetik
+#   wait   monitor FOREGROUND: satu baris status tiap --every detik, kembali
+#          saat job berakhir, dan kembali exit 75 saat jendelanya sendiri habis
+#          sementara job masih hidup — panggil lagi. Tidak ada yang dibunuh jam.
+#
+# Exit code:
+#   0  job berakhir 0            75 jendela wait habis, job masih hidup
+#   1  job berakhir bukan 0       2 id tidak dikenal
+#   4  pid hilang tanpa .exit     3 penolakan (id masih hidup)
+#  64  salah pakai
+#
+# Berkas job hidup HANYA selama job berjalan atau kegagalannya belum dicatat:
+# `wait` yang berakhir 0 menghapusnya sendiri (`--keep` menahan), yang gagal
+# menyisakannya untuk dibaca lalu dihapus `alp-job clean {id}`. ~/.agent-loop/log/
+# adalah ruang kerja, bukan arsip — jadi `alp-job list` selalu berarti sesuatu.
+#
+# Tidak ada `timeout N` di file ini, dan tidak pernah boleh ada: test yang
+# dibunuh melewati cleanup-nya sendiri.
+set -eu
+
+ALP_HOME="$HOME/.agent-loop"
+LOG_DIR="$ALP_HOME/log"
+
+EXIT_OK=0
+EXIT_FAILED=1
+EXIT_UNKNOWN=2
+EXIT_REFUSED=3
+EXIT_KILLED=4
+EXIT_USAGE=64
+EXIT_WINDOW=75
+
+DEFAULT_TIMEOUT=300
+DEFAULT_EVERY=10
+DEFAULT_TAIL=40
+# Batas menunggu proses mati sesudah TERM sebelum KILL (`kill`), dalam detik.
+KILL_GRACE=10
+
+usage() {
+  cat <<'EOF'
+alp-job — perintah lama: proses lepas + monitor foreground.
+
+  alp-job run    --session <s> --task <t> [--name <slug>] [--cwd <dir>] -- <perintah …>
+  alp-job wait   <id> [--timeout 300] [--every 10] [--tail 40] [--keep]
+  alp-job status <id>
+  alp-job tail   <id> [-n 40]
+  alp-job list   [--session <s>] [--running]
+  alp-job kill   <id>
+  alp-job clean  <id>
+
+Di dalam sesi pakai --session {session-id} --task task-{N}; di luar sesi pakai
+--session adhoc dan --task yang menyebut pekerjaannya.
+EOF
+}
+
+die_usage() {
+  printf 'alp-job: %s\n' "$1" >&2
+  usage >&2
+  exit "$EXIT_USAGE"
+}
+
+need_value() {
+  # $1 = nama flag, $2 = jumlah argumen tersisa
+  [ "$2" -ge 2 ] || die_usage "$1 butuh sebuah nilai"
+}
+
+# `sleep 0.2` bukan POSIX, tetapi ada di coreutils dan busybox. Dideteksi sekali
+# saat dibutuhkan supaya `wait` pada job pendek kembali cepat tanpa mengorbankan
+# shell yang hanya menerima detik bulat.
+POLL=""
+poll_interval() {
+  if [ -z "$POLL" ]; then
+    if sleep 0.2 2>/dev/null; then POLL=0.2; else POLL=1; fi
+  fi
+  printf '%s' "$POLL"
+}
+
+now() { date +%s; }
+
+# ---- id --------------------------------------------------------------------
+#
+# {id} = {session}-{task}-{command}, tanpa timestamp — justru itu yang membuat
+# `run` bisa menolak run kedua dari unit dan perintah yang sama (exit 3).
+
+slug() {
+  printf '%s' "$1" \
+    | tr 'A-Z' 'a-z' \
+    | sed -e 's#.*/##' \
+          -e 's/[^a-z0-9]\{1,\}/-/g' \
+          -e 's/^-*//' \
+          -e 's/-*$//'
+}
+
+# Slug perintah: kata pertama yang cuma pembungkus shell dibuang, sisanya
+# di-slug dan disambung. `bash tests/run.sh --lane install` → run-sh-lane-install;
+# `npm run test:e2e` → npm-run-test-e2e.
+command_slug() {
+  case "$(basename "$1")" in
+    bash|sh|zsh|ksh|dash) shift ;;
+  esac
+  out=""
+  for word in "$@"; do
+    part="$(slug "$word")"
+    [ -n "$part" ] || continue
+    out="${out}${out:+-}${part}"
+  done
+  [ -n "$out" ] || out="perintah"
+  # Nama berkas tetap terbaca manusia; perintah panjang dipotong, bukan ditolak.
+  printf '%s' "$out" | cut -c1-60 | sed -e 's/-*$//'
+}
+
+# ---- berkas job ------------------------------------------------------------
+
+log_file()  { printf '%s/%s.log'  "$LOG_DIR" "$1"; }
+pid_file()  { printf '%s/%s.pid'  "$LOG_DIR" "$1"; }
+exit_file() { printf '%s/%s.exit' "$LOG_DIR" "$1"; }
+meta_file() { printf '%s/%s.meta' "$LOG_DIR" "$1"; }
+
+job_known() {
+  [ -f "$(meta_file "$1")" ] || [ -f "$(log_file "$1")" ] || [ -f "$(pid_file "$1")" ]
+}
+
+job_pid() {
+  pf="$(pid_file "$1")"
+  [ -f "$pf" ] || return 1
+  read -r value < "$pf" 2>/dev/null || return 1
+  case "$value" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  printf '%s' "$value"
+}
+
+job_alive() {
+  pid="$(job_pid "$1")" || return 1
+  kill -0 "$pid" 2>/dev/null
+}
+
+remove_job_files() {
+  rm -f "$(log_file "$1")" "$(pid_file "$1")" "$(exit_file "$1")" "$(meta_file "$1")"
+}
+
+# Nilai satu field dari .meta. JSON-nya ditulis skrip ini sendiri, satu baris,
+# tanpa objek bersarang — tetapi nilainya di-escape (`\\"` dan `\\\\`), jadi pola
+# `[^"]*` yang berhenti pada kutip pertama memotong setiap perintah yang memuat
+# `"` (mis. `sh -c 'echo "…"'`). Pembacanya karena itu berjalan karakter demi
+# karakter dan membalik escape-nya; `awk` diwajibkan POSIX dan ada di setiap
+# target, jadi ini bukan dependensi baru.
+meta_field() {
+  mf="$(meta_file "$1")"
+  [ -f "$mf" ] || return 1
+  awk -v key="$2" '
+    {
+      needle = "\"" key "\":\""
+      at = index($0, needle)
+      if (at == 0) next
+      rest = substr($0, at + length(needle))
+      value = ""
+      len = length(rest)
+      for (i = 1; i <= len; i++) {
+        c = substr(rest, i, 1)
+        if (c == "\\") { i++; value = value substr(rest, i, 1); continue }
+        if (c == "\"") break
+        value = value c
+      }
+      print value
+      exit
+    }
+  ' "$mf"
+}
+
+meta_number() {
+  mf="$(meta_file "$1")"
+  [ -f "$mf" ] || return 1
+  sed -n "s/.*\"$2\":\\([0-9]\\{1,\\}\\).*/\\1/p" "$mf" | head -n 1
+}
+
+json_escape() {
+  printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
+tildify() {
+  case "$1" in
+    "$HOME"/*) printf '~%s' "${1#$HOME}" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+started_at() {
+  value="$(meta_number "$1" started 2>/dev/null || true)"
+  [ -n "$value" ] || value="$(now)"
+  printf '%s' "$value"
+}
+
+elapsed_of() {
+  printf '%s' "$(( $(now) - $(started_at "$1") ))"
+}
+
+# Baris ringkasan: baris non-kosong terakhir SEBELUM baris __EXIT__. Log E2E
+# bisa ribuan baris; yang dibutuhkan saat lulus cuma "lulus, berapa test".
+summary_line() {
+  lf="$(log_file "$1")"
+  [ -f "$lf" ] || return 0
+  sed -e '$d' "$lf" | sed -e '/^[[:space:]]*$/d' | tail -n 1
+}
+
+status_line() {
+  lf="$(log_file "$1")"
+  size=0
+  last=""
+  if [ -f "$lf" ]; then
+    size="$(wc -c < "$lf" | tr -d ' ')"
+    last="$(sed -e '/^[[:space:]]*$/d' "$lf" | tail -n 1)"
+  fi
+  printf '[alp-job] %s · berjalan %ss · log %s B · %s\n' "$1" "$2" "$size" "$last"
+}
+
+# ---- run -------------------------------------------------------------------
+
+cmd_run() {
+  session=""
+  task=""
+  name=""
+  cwd="$PWD"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --session) need_value --session $#; session="$2"; shift 2 ;;
+      --task)    need_value --task $#;    task="$2";    shift 2 ;;
+      --name)    need_value --name $#;    name="$2";    shift 2 ;;
+      --cwd)     need_value --cwd $#;     cwd="$2";     shift 2 ;;
+      --) shift; break ;;
+      -h|--help) usage; exit "$EXIT_OK" ;;
+      *) die_usage "argumen run tidak dikenal: $1" ;;
+    esac
+  done
+
+  [ -n "$session" ] || die_usage "run butuh --session"
+  [ -n "$task" ] || die_usage "run butuh --task"
+  [ $# -gt 0 ] || die_usage "run butuh perintah sesudah --"
+
+  session_slug="$(slug "$session")"
+  task_slug="$(slug "$task")"
+  [ -n "$session_slug" ] || die_usage "--session kosong sesudah dinormalkan"
+  [ -n "$task_slug" ] || die_usage "--task kosong sesudah dinormalkan"
+  if [ -n "$name" ]; then
+    name_slug="$(slug "$name")"
+    [ -n "$name_slug" ] || die_usage "--name kosong sesudah dinormalkan"
+  else
+    name_slug="$(command_slug "$@")"
+  fi
+  id="${session_slug}-${task_slug}-${name_slug}"
+
+  [ -d "$ALP_HOME" ] || mkdir -m 700 -p "$ALP_HOME"
+  [ -d "$LOG_DIR" ] || mkdir -m 700 -p "$LOG_DIR"
+
+  # Satu job per id pada satu waktu: run kedua dari unit dan perintah yang sama
+  # ditolak di sini, bukan diserahkan ke disiplin pemanggil.
+  if job_alive "$id"; then
+    printf 'alp-job: %s masih berjalan (pid %s) — tunggu, jangan jalankan yang kedua:\n' \
+      "$id" "$(job_pid "$id")" >&2
+    printf '  alp-job wait %s\n' "$id" >&2
+    exit "$EXIT_REFUSED"
+  fi
+  if job_known "$id"; then
+    printf 'alp-job: sisa berkas %s dari run yang sudah selesai dihapus\n' "$id" >&2
+    remove_job_files "$id"
+  fi
+
+  command_text="$*"
+  harness="${AI_AGENT:-}"
+  if [ -z "$harness" ]; then
+    if [ "${CLAUDECODE:-}" = "1" ]; then harness="claude"; else harness="unknown"; fi
+  fi
+
+  logf="$(log_file "$id")"
+  pidf="$(pid_file "$id")"
+  exitf="$(exit_file "$id")"
+
+  : > "$logf"
+  chmod 600 "$logf"
+  printf '{"id":"%s","session":"%s","task":"%s","command":"%s","cwd":"%s","harness":"%s","started":%s}\n' \
+    "$(json_escape "$id")" \
+    "$(json_escape "$session")" \
+    "$(json_escape "$task")" \
+    "$(json_escape "$command_text")" \
+    "$(json_escape "$cwd")" \
+    "$(json_escape "$harness")" \
+    "$(now)" > "$(meta_file "$id")"
+  chmod 600 "$(meta_file "$id")"
+
+  # Proses lepas: ia selamat dari akhir turn, akhir sesi agent, dan matinya
+  # tool yang meluncurkannya. Pid yang dicatat adalah pid pembungkus `sh`
+  # yang juga session leader-nya, jadi `kill` bisa membereskan seluruh grupnya
+  # tanpa pernah memakai pola `pkill`.
+  #
+  # Yang meluncurkan job TIDAK BOLEH berupa perintah asinkron (`… &`) dari shell
+  # tanpa job control. POSIX mewajibkan shell menyetel SIGINT dan SIGQUIT
+  # menjadi *ignored* pada perintah seperti itu; disposisi itu diwarisi seluruh
+  # keturunan job dan tidak ada `trap` yang bisa mengembalikannya, karena sinyal
+  # yang sudah diabaikan saat sebuah shell dimulai tidak bisa ditrap lagi.
+  # Akibatnya perintah yang dijalankan lewat `alp-job` berperilaku berbeda dari
+  # perintah yang sama di foreground: suite yang menguji penanganan Ctrl-C
+  # mengirim SIGINT ke anaknya dan anak itu tidak pernah berhenti. Karena itu
+  # fork-nya dikerjakan alat yang mem-fork sendiri, bukan `&` dari sini.
+  # Baris exit harus berdiri sendiri walau perintahnya mengakhiri output tanpa
+  # newline: `wait` membuang baris terakhir log sebagai baris exit dan memakai
+  # baris sebelumnya sebagai ringkasan, jadi `Ran 5 tests__EXIT__ 0` membuatnya
+  # melaporkan angka milik baris yang salah. Pembungkus karena itu ikut menerima
+  # path log dan menambahkan newline hanya bila byte terakhirnya bukan newline
+  # (`$(tail -c 1)` menghapus newline penutup, jadi hasilnya kosong tepat ketika
+  # log sudah berakhir dengan newline).
+  job_wrapper='
+      pidf=$1; exitf=$2; logf=$3; wd=$4; shift 4
+      printf "%s\n" "$$" > "$pidf"
+      if cd "$wd" 2>/dev/null; then
+        "$@"
+        rc=$?
+      else
+        printf "alp-job: cwd tidak bisa dimasuki: %s\n" "$wd" >&2
+        rc=126
+      fi
+      if [ -s "$logf" ] && [ -n "$(tail -c 1 "$logf")" ]; then
+        printf "\n"
+      fi
+      printf "__EXIT__ %s\n" "$rc"
+      printf "%s\n" "$rc" > "$exitf.part" && mv "$exitf.part" "$exitf"
+  '
+
+  if command -v setsid > /dev/null 2>&1; then
+    # `-f` memaksa setsid mem-fork sendiri, jadi prosesnya lahir dari setsid
+    # (disposisi sinyal default) dan bukan dari `&` milik shell ini.
+    setsid -f sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$@" \
+      > "$logf" 2>&1 < /dev/null
+  elif command -v perl > /dev/null 2>&1; then
+    # macOS dan sistem tanpa util-linux tidak punya setsid; perl selalu ada di
+    # macOS. Fork + setsid() di sini memberi hasil yang sama persis: pembungkus
+    # jadi pemimpin sesi/grupnya sendiri, disposisi sinyal tetap default.
+    perl -e '
+      use POSIX ();
+      exit 0 if fork;
+      POSIX::setsid();
+      exec @ARGV or exit 127;
+    ' sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$@" \
+      > "$logf" 2>&1 < /dev/null
+  elif command -v python3 > /dev/null 2>&1; then
+    python3 -c '
+import os, sys
+if os.fork() == 0:
+    os.setsid()
+    os.execvp(sys.argv[1], sys.argv[1:])
+' sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$@" \
+      > "$logf" 2>&1 < /dev/null
+  else
+    # Jalan terakhir. Job control menaruh perintah latar di grupnya sendiri dan
+    # membatalkan aturan pengabaian sinyal di atas — tetapi hanya pada shell
+    # yang bisa menyalakannya tanpa TTY (`/bin/sh` macOS bisa; dash tidak).
+    set -m 2>/dev/null || true
+    nohup sh -c "$job_wrapper" alp-job "$pidf" "$exitf" "$logf" "$cwd" "$@" \
+      > "$logf" 2>&1 < /dev/null &
+    set +m 2>/dev/null || true
+  fi
+
+  # `run` tidak pernah menunggu job-nya — hanya sampai pid-nya tercatat, supaya
+  # baris yang dicetak dan penolakan run kedua berikutnya punya angka yang benar.
+  interval="$(poll_interval)"
+  waited=0
+  while [ ! -s "$pidf" ] && [ "$waited" -lt 50 ]; do
+    sleep "$interval"
+    waited=$(( waited + 1 ))
+  done
+
+  pid="$(job_pid "$id" 2>/dev/null || printf '?')"
+  printf '%s  pid %s  log %s\n' "$id" "$pid" "$(tildify "$logf")"
+}
+
+# ---- wait ------------------------------------------------------------------
+
+finish_success() {
+  # $1 = id, $2 = keep
+  printf '__EXIT__ 0\n'
+  summary="$(summary_line "$1")"
+  [ -z "$summary" ] || printf '%s\n' "$summary"
+  if [ "$2" = "1" ]; then
+    printf '[alp-job] %s · berkas ditahan (--keep): %s\n' "$1" "$(tildify "$(log_file "$1")")"
+  else
+    remove_job_files "$1"
+    printf '[alp-job] %s · berkas job dihapus\n' "$1"
+  fi
+  exit "$EXIT_OK"
+}
+
+finish_failure() {
+  # $1 = id, $2 = kode, $3 = jumlah baris tail
+  tail -n "$3" "$(log_file "$1")" 2>/dev/null || true
+  printf '[alp-job] %s · gagal (__EXIT__ %s) · berkas disisakan — catat nama test yang gagal, lalu: alp-job clean %s\n' \
+    "$1" "$2" "$1"
+  exit "$EXIT_FAILED"
+}
+
+finish_killed() {
+  # $1 = id, $2 = jumlah baris tail
+  tail -n "$2" "$(log_file "$1")" 2>/dev/null || true
+  printf '__KILLED__\n'
+  printf '[alp-job] %s · pid hilang tanpa baris exit (dibunuh/crash/OOM) · berkas disisakan — alp-job clean %s\n' \
+    "$1" "$1"
+  exit "$EXIT_KILLED"
+}
+
+# Satu tempat memutuskan apa arti berkas .exit — dipakai wait, status, dan list.
+settle() {
+  # $1 = id, $2 = keep, $3 = tail  → keluar dari proses bila job sudah berakhir
+  exitf="$(exit_file "$1")"
+  [ -f "$exitf" ] || return 0
+  code="$(head -n 1 "$exitf" 2>/dev/null || printf '')"
+  case "$code" in
+    0) finish_success "$1" "$2" ;;
+    ''|*[!0-9]*) finish_killed "$1" "$3" ;;
+    *) finish_failure "$1" "$code" "$3" ;;
+  esac
+}
+
+cmd_wait() {
+  [ $# -gt 0 ] || die_usage "wait butuh sebuah id"
+  id="$1"; shift
+  timeout="$DEFAULT_TIMEOUT"
+  every="$DEFAULT_EVERY"
+  tail_lines="$DEFAULT_TAIL"
+  keep=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --timeout) need_value --timeout $#; timeout="$2"; shift 2 ;;
+      --every)   need_value --every $#;   every="$2";   shift 2 ;;
+      --tail)    need_value --tail $#;    tail_lines="$2"; shift 2 ;;
+      --keep)    keep=1; shift ;;
+      *) die_usage "argumen wait tidak dikenal: $1" ;;
+    esac
+  done
+  for value in "$timeout" "$every" "$tail_lines"; do
+    case "$value" in
+      ''|*[!0-9]*) die_usage "--timeout/--every/--tail harus bilangan bulat" ;;
+    esac
+  done
+  [ "$every" -gt 0 ] || die_usage "--every harus lebih besar dari nol"
+
+  if ! job_known "$id"; then
+    printf 'alp-job: id tidak dikenal: %s\n' "$id" >&2
+    exit "$EXIT_UNKNOWN"
+  fi
+
+  interval="$(poll_interval)"
+  start="$(now)"
+  bucket=-1
+  while :; do
+    settle "$id" "$keep" "$tail_lines"
+
+    if ! job_alive "$id"; then
+      # Balapan sempit: pid sudah hilang, wrapper belum sempat menutup .exit.
+      sleep 1
+      settle "$id" "$keep" "$tail_lines"
+      finish_killed "$id" "$tail_lines"
+    fi
+
+    elapsed=$(( $(now) - start ))
+    if [ "$elapsed" -ge "$timeout" ]; then
+      # Exit 75 bukan kegagalan dan bukan timeout job — hanya jendela panggilan
+      # ini yang habis. Tidak ada yang dibunuh; panggil `wait` lagi.
+      printf '[alp-job] %s · masih berjalan %ss — panggil lagi: alp-job wait %s\n' \
+        "$id" "$elapsed" "$id"
+      exit "$EXIT_WINDOW"
+    fi
+
+    slot=$(( elapsed / every ))
+    if [ "$slot" -gt "$bucket" ]; then
+      bucket="$slot"
+      status_line "$id" "$elapsed"
+    fi
+    sleep "$interval"
+  done
+}
+
+# ---- status / tail ---------------------------------------------------------
+
+cmd_status() {
+  [ $# -eq 1 ] || die_usage "status butuh tepat satu id"
+  id="$1"
+  if ! job_known "$id"; then
+    printf 'unknown\n'
+    exit "$EXIT_UNKNOWN"
+  fi
+  exitf="$(exit_file "$id")"
+  if [ -f "$exitf" ]; then
+    code="$(head -n 1 "$exitf" 2>/dev/null || printf '')"
+    case "$code" in
+      0) printf 'exited 0\n'; exit "$EXIT_OK" ;;
+      ''|*[!0-9]*) printf 'killed\n'; exit "$EXIT_KILLED" ;;
+      *) printf 'exited %s\n' "$code"; exit "$EXIT_FAILED" ;;
+    esac
+  fi
+  if job_alive "$id"; then
+    printf 'running %s %ss\n' "$(job_pid "$id")" "$(elapsed_of "$id")"
+    exit "$EXIT_WINDOW"
+  fi
+  printf 'killed\n'
+  exit "$EXIT_KILLED"
+}
+
+cmd_tail() {
+  [ $# -gt 0 ] || die_usage "tail butuh sebuah id"
+  id="$1"; shift
+  lines="$DEFAULT_TAIL"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -n) need_value -n $#; lines="$2"; shift 2 ;;
+      *) die_usage "argumen tail tidak dikenal: $1" ;;
+    esac
+  done
+  case "$lines" in
+    ''|*[!0-9]*) die_usage "-n harus bilangan bulat" ;;
+  esac
+  if ! job_known "$id"; then
+    printf 'alp-job: id tidak dikenal: %s\n' "$id" >&2
+    exit "$EXIT_UNKNOWN"
+  fi
+  tail -n "$lines" "$(log_file "$id")" 2>/dev/null || true
+}
+
+# ---- list ------------------------------------------------------------------
+
+short_status() {
+  exitf="$(exit_file "$1")"
+  if [ -f "$exitf" ]; then
+    code="$(head -n 1 "$exitf" 2>/dev/null || printf '')"
+    case "$code" in
+      ''|*[!0-9]*) printf 'killed' ;;
+      *) printf 'exited %s' "$code" ;;
+    esac
+    return 0
+  fi
+  if job_alive "$1"; then printf 'running'; else printf 'killed'; fi
+}
+
+cmd_list() {
+  filter_session=""
+  only_running=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --session) need_value --session $#; filter_session="$2"; shift 2 ;;
+      --running) only_running=1; shift ;;
+      *) die_usage "argumen list tidak dikenal: $1" ;;
+    esac
+  done
+
+  printf '%-44s  %-10s  %-19s  %s\n' ID STATUS MULAI PERINTAH
+  [ -d "$LOG_DIR" ] || return 0
+  for meta in "$LOG_DIR"/*.meta; do
+    [ -f "$meta" ] || continue
+    id="$(basename "$meta" .meta)"
+    if [ -n "$filter_session" ]; then
+      [ "$(meta_field "$id" session 2>/dev/null || printf '')" = "$filter_session" ] || continue
+    fi
+    if [ "$only_running" -eq 1 ]; then
+      job_alive "$id" || continue
+    fi
+    started="$(started_at "$id")"
+    printf '%-44s  %-10s  %-19s  %s\n' \
+      "$id" \
+      "$(short_status "$id")" \
+      "$(date -d "@$started" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || printf '%s' "$started")" \
+      "$(meta_field "$id" command 2>/dev/null || printf '')"
+  done
+}
+
+# ---- kill / clean ----------------------------------------------------------
+
+cmd_kill() {
+  [ $# -eq 1 ] || die_usage "kill butuh tepat satu id"
+  id="$1"
+  if ! job_known "$id"; then
+    printf 'alp-job: id tidak dikenal: %s\n' "$id" >&2
+    exit "$EXIT_UNKNOWN"
+  fi
+  if ! job_alive "$id"; then
+    printf '[alp-job] %s · sudah berakhir, tidak ada yang dibunuh\n' "$id"
+    exit "$EXIT_OK"
+  fi
+
+  pid="$(job_pid "$id")"
+  # Hanya pid yang tercatat skrip ini sendiri, dan grup proses milik job itu
+  # (session leader-nya sendiri berkat setsid). Tidak pernah `pkill` pola.
+  kill -TERM "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+
+  interval="$(poll_interval)"
+  deadline=$(( $(now) + KILL_GRACE ))
+  while [ "$(now)" -lt "$deadline" ] && job_alive "$id"; do
+    sleep "$interval"
+  done
+  if job_alive "$id"; then
+    kill -KILL "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+  fi
+
+  printf 'killed\n' > "$(exit_file "$id")"
+  chmod 600 "$(exit_file "$id")"
+  printf '[alp-job] %s · dibunuh (pid %s) · berkas disisakan — alp-job clean %s\n' "$id" "$pid" "$id"
+}
+
+cmd_clean() {
+  [ $# -eq 1 ] || die_usage "clean butuh tepat satu id"
+  id="$1"
+  if ! job_known "$id"; then
+    printf 'alp-job: id tidak dikenal: %s\n' "$id" >&2
+    exit "$EXIT_UNKNOWN"
+  fi
+  if job_alive "$id"; then
+    printf 'alp-job: %s masih berjalan — `alp-job kill %s` dulu, atau tunggu\n' "$id" "$id" >&2
+    exit "$EXIT_REFUSED"
+  fi
+  remove_job_files "$id"
+  printf '[alp-job] %s · berkas job dihapus\n' "$id"
+}
+
+# ---- dispatch --------------------------------------------------------------
+
+[ $# -gt 0 ] || { usage >&2; exit "$EXIT_USAGE"; }
+subcommand="$1"; shift
+case "$subcommand" in
+  run)    cmd_run "$@" ;;
+  wait)   cmd_wait "$@" ;;
+  status) cmd_status "$@" ;;
+  tail)   cmd_tail "$@" ;;
+  list)   cmd_list "$@" ;;
+  kill)   cmd_kill "$@" ;;
+  clean)  cmd_clean "$@" ;;
+  -h|--help|help) usage ;;
+  *) die_usage "subperintah tidak dikenal: $subcommand" ;;
+esac
