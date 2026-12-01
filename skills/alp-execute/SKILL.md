@@ -104,7 +104,7 @@ Lalu:
 6. **Commit** — lihat bagian 5.
 7. **Tutup** — ubah status baris menjadi `done` dan isi kolom `commit` (tabel
    Task) dengan SHA pendek. Untuk baris review, ubah statusnya menjadi `done`
-   dan isi `## Status` di `review-{N}.md` dengan SHA yang sama.
+   dan ubah `## Status` di `review-{N}.md` menjadi `done — {sha}`.
 
 ## 5. Commit
 
