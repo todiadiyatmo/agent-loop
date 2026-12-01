@@ -20,6 +20,26 @@ Isinya lima skill, satu CLI, dan tidak ada yang lain:
 Didukung di **Claude Code, Codex, opencode, DSH (DeepSeek Harness), dan AGY
 (Google Antigravity)**.
 
+## Tutorial
+
+Tutorial singkat penggunaan dapat dibaca di:
+
+- [**Tutorial: Membangun Sistem Gudang dengan `agent-loop`**](docs/tutorial.md) — panduan langkah demi langkah alur `alp-plan` → `alp-prepare` → `alp-execute` → `alp-review` pada studi kasus nyata.
+- [**Contoh PRD Sistem Gudang**](docs/prd/prd-01-sistem-gudang.md) — contoh PRD lengkap dengan ERD dan mockup SVG.
+
+## Daftar isi
+
+- [Tutorial](#tutorial)
+- [Instal](#instal)
+- [Cara kerja](#cara-kerja)
+  - [Alur utama](#alur-utama)
+  - [Dua cara eksekusi](#dua-cara-eksekusi)
+  - [Isi folder sesi](#isi-folder-sesi)
+  - [`alp-job`](#alp-job)
+- [Loop](#loop)
+- [Asal-usul](#asal-usul)
+- [Lisensi](#lisensi)
+
 ## Instal
 
 ```bash
@@ -111,14 +131,6 @@ meninggalkan commit `{session-id} task-N: …` / `review-N: …` yang bisa dibac
 di-revert satu per satu. Skrip yang mengulang dua perintah itu mudah ditulis;
 yang tidak bisa diotomasi adalah keputusan kapan sebuah temuan memang bukan
 masalah — itu tetap di tangan developer.
-
-## Tutorial
-
-Ingin melihat alur `alp-plan` → `alp-prepare` → `alp-execute` → `alp-review`
-pada studi kasus nyata? Ikuti panduan lengkap di
-[**`docs/tutorial.md`**](docs/tutorial.md) menggunakan contoh PRD Sistem Gudang
-([`docs/prd/prd-01-sistem-gudang.md`](docs/prd/prd-01-sistem-gudang.md), lengkap
-dengan ERD dan mockup SVG).
 
 ## Asal-usul
 
