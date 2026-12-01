@@ -165,13 +165,27 @@ dan jangan meluncurkan run kedua di sebelah yang pertama.
 
 ## 7. Akhir sesi — full suite sekali
 
-Ketika semua baris Task `done` dan tidak ada baris Review `todo`:
+Syaratnya: **setiap** baris tabel Task dan **setiap** baris tabel Review
+berstatus `done`. Satu baris saja yang `todo`, `in-progress`, atau `blocked` —
+di tabel mana pun — berarti sesi belum selesai, dan full suite tidak berjalan.
 
 - `Test akhir:` di `manifest.md` bernilai `tidak ada` → tidak ada yang dijalankan.
-- Berisi perintah → jalankan **sekali** lewat `alp-job`
-  (`--task full-suite`), tunggu sampai selesai, lalu catat hasilnya di
-  `memory.md` (`## [Full Suite - …]`: perintah, `__EXIT__ N`, nama test yang
-  gagal).
+- Berisi perintah → bandingkan dulu dengan hasil sebelumnya. Ambil entri
+  `## [Full Suite - …]` terbaru di `memory.md` dan SHA sekarang
+  (`git rev-parse --short HEAD`):
+  - `HEAD` sama dengan yang tercatat → **jangan jalankan ulang**; laporkan hasil
+    yang tersimpan apa adanya. Tidak ada perubahan sejak suite itu.
+  - belum ada entri, atau `HEAD` berbeda (ada commit baru, mis. dari baris
+    review) → jalankan **sekali** lewat `alp-job` (`--task full-suite`), tunggu
+    sampai selesai, lalu catat:
+
+    ```markdown
+    ## [Full Suite - {YYYY-MM-DD HH:MM}]
+    - HEAD: {sha pendek}
+    - Perintah: {perintah}
+    - Hasil: __EXIT__ {N} · {ringkasan runner}
+    - Gagal: {nama test, atau "tidak ada"}
+    ```
 
 Full suite yang merah **tidak** membuka ulang task yang sudah `done`. Hasilnya
 bahan untuk `alp-review`, yang akan menuliskannya sebagai baris review.
